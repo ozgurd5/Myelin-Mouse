@@ -1,0 +1,27 @@
+[package]
+name = "myelin-cli"
+description = "Reads, backs up and restores a mouse through the core's write guard. For development and for adding a mouse."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "myelin-mouse"
+path = "src/main.rs"
+
+[features]
+# The development-only fault switch (ARCHITECTURE.md, section 7): `--fail-next-write`.
+dev-faults = ["myelin-core/dev-faults", "myelin-host/dev-faults"]
+# The recorded mouse of the host, for tests without a mouse. Never enabled in a release build.
+recorded = ["myelin-host/recorded"]
+
+[dependencies]
+myelin-core = { path = "../core" }
+myelin-host = { path = "../host" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

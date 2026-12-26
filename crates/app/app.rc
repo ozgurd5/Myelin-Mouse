@@ -1,0 +1,29 @@
+#include <winver.h>
+#include <winuser.h>
+
+// The version comes from Cargo.toml, through build.rs; the setup reads it from the finished program.
+// Its small pictures are plain pixels: for packed ones Windows would load its decoder, 3 ms at every start.
+1 ICON "icon.ico"
+1 RT_MANIFEST "app.manifest"
+
+1 VERSIONINFO
+FILEVERSION VERSION_NUMBERS
+PRODUCTVERSION VERSION_NUMBERS
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "Myelin Mouse"
+            VALUE "ProductName", "Myelin Mouse"
+            VALUE "FileVersion", VERSION_TEXT
+            VALUE "LegalCopyright", "Free software under the GNU GPL, version 3"
+            VALUE "ProductVersion", VERSION_TEXT
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

@@ -1,0 +1,9 @@
+[package]
+name = "ratecount"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_UI_Input", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader", "Win32_Devices_HumanInterfaceDevice", "Win32_Graphics_Gdi"] }
+
+[workspace]

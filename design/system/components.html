@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Myelin Mouse: controls, contrast and icons</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .states { border-collapse: collapse; margin: 0 20px 20px; }
+  .states th, .states td { font-weight: 400; text-align: left; padding: 7px 18px 7px 0; vertical-align: middle; }
+  .states th { color: var(--muted); }
+  .states td { white-space: nowrap; }
+  .states tr > :first-child { width: 170px; }
+  .tray td { padding: 5px 18px 5px 0; }
+  .taskbar { display: inline-flex; gap: 14px; align-items: center; padding: 6px 10px; height: 44px; }
+  .contrast { columns: 2; width: 900px; }
+  .contrast table { margin-bottom: 0; }
+  h2 { margin: 12px 20px 4px; }
+  .states .slider { width: 150px; }
+  .states .field { width: 72px; }
+  .states .nav { width: 140px; border: 0; padding: 0; }
+  .states .callout { position: relative; }
+  .on-row { background: var(--selection); color: var(--chosen-text); }
+  .chip { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--frame); vertical-align: -3px; margin-right: 8px; }
+</style>
+</head>
+<body>
+<!-- Every control in every state. The address chooses the theme: components.html#theme=light, or contrast. -->
+<div id="page"></div>
+<script src="tray-icon.js"></script>
+<script>
+'use strict';
+const sign = (code) => `<i class="sign">&#x${code};</i>`;
+const STATES = [['At rest', ''], ['Pointed at', 'is-hot'], ['Pressed', 'is-on'], ['The keyboard on it', 'is-key'], ['Cannot be used now', 'is-off']];
+
+// One row for each control: what it is, how it is drawn in a state, what stands beside it when it is gray.
+const CONTROLS = [
+  ['Button', (s) => `<div class="button ${s}">Add stage</div>`, 'A mouse holds up to 5 stages.'],
+  ['Button of the bar', (s) => `<div class="icon-button ${s}">${sign('E72C')}</div>`, 'The tooltip says "Refresh (F5)" here too.'],
+  ['its menu is open', (s) => (s ? '' : `<div class="icon-button is-open">${sign('E712')}</div>`)],
+  ['Remove, Close', (s) => `<div class="icon-button plain ${s}">${sign('E74D')}</div>`, 'A mouse needs at least one stage.'],
+  ['Check box', (s) => `<div class="check ${s}"><u></u>Separate</div>`],
+  ['ticked', (s) => `<div class="check is-ticked ${s}"><u></u>Separate</div>`],
+  ['Radio button', (s) => `<div class="radio ${s}"><u></u>Stage 1</div>`],
+  ['chosen', (s) => `<div class="radio is-ticked ${s}"><u></u>Stage 3</div>`],
+  ['Slider', (s) => `<div class="slider ${s}"><s style="width:40%"></s><b style="left:40%"></b></div>`],
+  ['Number box', (s) => (s === 'is-on' ? '<div class="field number is-typing"><em>1600</em></div>' : `<div class="field number ${s}">1600</div>`), 'pressed: something is typed'],
+  ['Choice', (s) => `<div class="choice ${s}" ${s === 'is-off' ? 'style="color:var(--off);border-color:var(--off)"' : ''}>500 Hz<small ${s === 'is-off' ? 'style="color:var(--off)"' : ''}>every 2 ms</small></div>`, 'Only through the receiver.'],
+  ['chosen', (s) => (s === '' || s === 'is-key' ? `<div class="choice is-chosen ${s}">1000 Hz<small>every 1 ms</small></div>` : '')],
+  ['Row of a list', (s) => (s === 'is-on' ? '' : `<div class="list" style="width:216px"><div class="${s}">Media and apps</div></div>`)],
+  ['chosen', (s) => (s === '' || s === 'is-key' ? `<div class="list" style="width:216px"><div class="is-chosen ${s}">Media and apps</div></div>` : '')],
+  ['Navigation, chosen', (s) => (s === '' || s === 'is-key' ? `<div class="nav"><div class="is-chosen ${s}">${sign('E962')}Buttons</div></div>` : '')],
+  ['Drop-down', (s) => `<div class="drop ${s}" style="width:200px">Other keys<i>&#xE70D;</i></div>`],
+  ['Label on the mouse', (s) => (s === 'is-off' || s === 'is-on' ? '' : `<div class="callout right ${s}"><small>Top button</small><span>Play / pause</span></div>`)],
+  ['chosen', (s) => (s === '' || s === 'is-key' ? `<div class="callout right is-chosen ${s}"><small>Top button</small><span>Play / pause</span></div>` : '')],
+  ['Explanation', (s) => (s === 'is-off' || s === 'is-on' ? '' : `<div class="help ${s}"><b>?</b></div>`)],
+];
+
+// Every pair the program draws: foreground, its grounds, the least contrast. A pair that is not here is not used.
+const PAIRS = [
+  ['text', 'back bar field hot on selection', 4.5], ['muted', 'back bar field', 4.5], ['muted', 'hot selection', 3],
+  ['accent', 'back bar field hot selection', 4.5], ['accent', 'on', 3], ['heading', 'back bar', 4.5], ['danger', 'back bar', 4.5],
+  ['notice', 'back bar', 4.5], ['frame', 'back bar field', 3], ['back', 'accent', 3],
+];
+const TRAY = [['Mouse', 'mouse'], ['Battery', 'battery'], ['Battery number', 'number'], ['Mouse and battery', 'mouse-battery'], ['Active stage', 'stage'], ['Stage and battery', 'stage-battery']];
+const TASKBARS = [['#101010', '#ffffff'], ['#eeeeee', '#000000']];
+const TRAY_IN_CONTRAST = [['#000000', '#ffffff']]; // of Windows' "High Contrast Black", as in tokens.css
+const trayIcons = (contrast) => `<table class="states tray"><tr><th>Tray icon</th><th>Usual, 16, 20, 24 and 32 pixels</th><th>Battery low</th><th>Mouse not reached</th></tr>${TRAY.map(([name, shows]) => `<tr><td>${name}</td>${[[null, 41], ['low', 12], ['unreachable', 41]].map(([badge, battery]) => `<td>${(contrast ? TRAY_IN_CONTRAST : TASKBARS).map(([ground, color]) =>
+  `<span class="taskbar" style="background:${ground}">${[16, 20, 24, 32].map((size) => `<canvas data-icon='${JSON.stringify({ size, shows, color, badge, battery, stage: 3, ...(contrast && { contrast, mark: { low: color, away: color, sign: ground } }) })}'></canvas>`).join('')}</span>`).join('')}</td>`).join('')}</tr>`).join('')}</table>`;
+// The program's icon, from its sources: 16, 20 and 24 have a drawing of their own.
+const iconFile = (size) => `../icon/icon${size <= 24 ? `-${size}` : ''}.svg`;
+const plates = () => TASKBARS.map(([ground]) => `<span class="taskbar" style="background:${ground};height:276px;margin-left:20px">${[16, 20, 24, 32, 40, 48, 64, 256].map((size) => `<img src="${iconFile(size)}" width="${size}" height="${size}">`).join('')}</span>`).join('');
+
+const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+function show() {
+  const theme = new URLSearchParams(location.hash.slice(1)).get('theme') ?? 'dark';
+  document.documentElement.dataset.theme = theme;
+  const value = (role) => getComputedStyle(document.documentElement).getPropertyValue(`--${role}`).trim();
+  const measured = theme === 'contrast' ? [] : PAIRS.flatMap(([fore, grounds, least]) => grounds.split(' ').map((ground) => ({ fore, ground, least, is: contrast(value(fore), value(ground)) })));
+  const weak = measured.filter((m) => m.is < m.least);
+  document.getElementById('page').innerHTML = `
+    <h2 class="heading">Controls</h2>
+    <table class="states"><tr><th></th>${STATES.map(([name]) => `<th>${name}</th>`).join('')}<th>Beside it when gray</th></tr>
+      ${CONTROLS.map(([name, draw, beside]) => `<tr><td>${name}</td>${STATES.map(([, s]) => `<td>${draw(s)}</td>`).join('')}<td class="muted">${beside ?? ''}</td></tr>`).join('')}</table>
+    ${measured.length ? `<h2 class="heading">Contrast</h2><div class="contrast"><table class="states"><tr><th>Word or sign</th><th>Ground</th><th>Least</th><th>Measured</th></tr>
+      ${measured.map((m) => `<tr><td><span class="chip" style="background:${value(m.fore)}"></span>${m.fore}</td><td><span class="chip" style="background:${value(m.ground)}"></span>${m.ground}</td><td>${m.least}</td><td>${m.is.toFixed(2)}${m.is < m.least ? ' TOO LITTLE' : ''}</td></tr>`).join('')}</table></div>` : ''}
+    <h2 class="heading">Tray icon</h2>${trayIcons(theme === 'contrast')}<h2 class="heading">Program icon</h2>${plates()}`;
+  for (const c of document.querySelectorAll('canvas')) {
+    const wanted = JSON.parse(c.dataset.icon);
+    drawTrayIcon(c, wanted);
+    c.style.width = `${wanted.size}px`;
+  }
+  return `${measured.length} pairs, ${weak.length} too weak ${weak.map((m) => `${m.fore}/${m.ground} ${m.is.toFixed(2)}`).join(', ')}`;
+}
+const open_ = show;
+addEventListener('hashchange', show);
+show();
+</script>
+</body>
+</html>

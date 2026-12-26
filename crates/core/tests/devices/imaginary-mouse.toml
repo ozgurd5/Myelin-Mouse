@@ -1,0 +1,21 @@
+# A mouse nobody has, for the modularity proof (crates/core/tests/modularity.rs). It has one standard feature, the
+# sleep timer, and one no real module has, a tilt wheel speed, whose module lives in the test.
+
+[mouse]
+name = "Imaginary Mouse"
+vendor_id = 0x1532
+product_id = 0xFFF1
+control_interface = 0
+transaction_id = 0x1F
+protocol = "razer-90"
+connections = ["receiver"]
+drawing = "imaginary-mouse.svg"
+
+[sleep]
+min = 60
+max = 900
+step = 30
+
+[tilt_wheel_speed]
+min = 1
+max = 10

@@ -1,0 +1,17 @@
+# Built by cargo and by the setup's script
+target/
+dist/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Windows
+Thumbs.db
+desktop.ini
+*.lnk
+
+# Left by a tool or a trial
+*.log
+scratch/

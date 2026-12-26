@@ -1,0 +1,3 @@
+# The workspace style: 120 columns, short bodies kept on one line.
+max_width = 120
+use_small_heuristics = "Max"

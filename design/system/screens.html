@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Myelin Mouse: the screens</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!--
+  Every screen of docs/PRODUCT.md in the native window. The bar above the window chooses what is shown and is no part
+  of the program; the same choice stands in the address, such as
+    screens.html#screen=buttons&select=thumb_front&kind=key&keys=longest
+  sizes=1 lists the place and the size of every part, in units from the corner of the window's inside.
+  bare=1 leaves the window alone on the page, for a picture.
+-->
+<div id="page"></div>
+<script>
+'use strict';
+
+// ---- what is shown -------------------------------------------------------------------------------------------------
+const CHOICES = {
+  screen: ['overview', 'performance', 'buttons', 'lighting', 'power', 'device'],
+  theme: ['dark', 'light', 'contrast'],
+  size: ['smallest', 'first', 'narrow-125', 'narrow-150', 'narrow-300'],
+  state: ['', 'looking', 'no-mouse', 'asleep', 'synapse', 'lost'],
+  over: ['receiver', 'bluetooth'],
+  stages: ['five', 'one', 'three', 'two-values'],
+  select: ['right', 'left', 'wheel_click', 'wheel_up', 'wheel_down', 'top', 'hypershift', 'thumb_front', 'thumb_back'],
+  kind: ['now', 'mouse', 'key', 'media', 'nothing', 'scroll', 'hypershift'],
+  keys: ['longest', 'none', 'modifier', 'page-down'],
+  effect: ['reactive', 'off', 'static', 'breathing', 'spectrum', 'wave', 'other'],
+  mouse: ['', 'longest'],
+  // Several at once are joined with a comma.
+  show: ['', 'writing', 'confirmed', 'failed', 'two-failed', 'undo-failed', 'repaired', 'repair-failed', 'off-stage', 'pointer', 'states', 'also', 'unknown', 'tray',
+    'all-notices', 'old-failure', 'other', 'usual', 'no-memory', 'low', 'notify', 'nothing-changed', 'same-again', 'copied', 'drivers', 'diagnostics', 'development',
+    'menu', 'menu-icon', 'tray-menu', 'tooltip', 'explain', 'features', 'question-wheel', 'question-hypershift', 'question-axes', 'question-tray', 'question-tray-off', 'question-undo', 'question-undo-stage'],
+  gray: ['', '1'],
+  sizes: ['', '1'],
+};
+let at, INSIDE, CONTENT;
+function choose(address) {
+  at = Object.fromEntries(Object.entries(CHOICES).map(([k, v]) => [k, v[0]]));
+  for (const [k, v] of new URLSearchParams(address)) at[k] = v;
+  // Inside of the window on Windows 10: 960x600 and 1080x760 with title and edges. A work area narrower than 960 makes the
+  // window smaller: a screen of 1024x768 at 125 %, one of 1366x768 at 150 % and one of 1920x1080 at 300 %, each less the taskbar.
+  INSIDE = { smallest: [944, 561], first: [1064, 721], 'narrow-125': [803, 535], 'narrow-150': [894, 433], 'narrow-300': [624, 307] }[at.size];
+  CONTENT = INSIDE[0] - 140 - 20 - 12 - 17;
+}
+const shows = (what) => at.show.split(',').includes(what);
+
+// ---- pieces --------------------------------------------------------------------------------------------------------
+const sign = (code, extra = '') => `<i class="sign" ${extra}>&#x${code};</i>`;
+const SIGN = { refresh: 'E72C', info: 'E946', more: 'E712', close: 'E711', remove: 'E74D', lock: 'E72E', caution: 'E7BA', failure: 'E783', done: 'E73E' };
+const help = (name, extra = '') => `<div class="help ${extra}" data-n="? ${name}"><b>?</b></div>`;
+const heading = (text, hint = true, rest = '') => `<div class="head"><span class="heading" data-n="${text}">${text}</span>${hint ? help(text) : ''}${rest}</div>`;
+const button = (text, extra = '', name = text) => `<div class="button ${extra}" data-n="${name}">${text}</div>`;
+const cell = (code, name, extra = '') => `<div class="cell"><div class="icon-button ${extra}" data-n="${name}">${sign(code)}</div></div>`;
+// A shortcut may break behind a plus and nowhere else.
+const keys = (text) => text.replace(/\+/g, '+<wbr>').replace('Print Screen', 'Print&nbsp;Screen');
+
+const NAV = [['Overview', 'E80F'], ['Performance', 'EC4A'], ['Buttons', 'E962'], ['Lighting', 'E706'], ['Power', 'E945'], ['Device', 'E950']];
+
+function message(kind, code, text, action) {
+  return `<div class="message told ${kind}" data-n="message">${sign(code)}<div class="says">${text}</div>
+    ${action ? button(action) : ''}<div class="icon-button plain" data-n="Close">${sign(SIGN.close)}</div></div>`;
+}
+
+// ---- Performance ---------------------------------------------------------------------------------------------------
+const place = (dpi) => (Math.log(dpi / 100) / Math.log(180)) * 100;
+
+function stage(n, dpi, active, options = {}) {
+  const [x, y] = Array.isArray(dpi) ? dpi : [dpi];
+  const line = (value, low, axis) => `
+    ${axis ? `<span class="axis ${low}">${axis}</span>` : ''}
+    <div class="slider ${low} ${options.slider ?? ''}" data-n="slider ${n}${axis ?? ''}"><s style="width:${place(value)}%"></s><b style="left:${place(value)}%"></b></div>
+    <div class="field number ${low} ${options.field ?? ''}" data-n="box ${n}${axis ?? ''}">${options.typing ? `<em>${value}</em>` : value}</div><span class="unit ${low}">DPI</span>`;
+  return `<div class="stage ${y ? 'two' : ''} ${active ? 'is-chosen' : ''}" data-n="stage ${n}">
+    <div class="radio pick ${active ? 'is-ticked' : ''} ${options.pick ?? ''}"><u></u>Stage ${n}</div>
+    <span class="word">${options.writing ? 'writing...' : active ? 'active' : ''}</span>
+    ${y ? line(x, '', 'H') + line(y, 'low', 'V') : line(x, '')}
+    <div class="icon-button plain ${options.remove ?? ''}" data-n="Remove stage ${n}">${sign(SIGN.remove)}</div></div>`;
+}
+
+function performance_() {
+  const two = at.stages === 'two-values';
+  const values = stagesNow();
+  const active = Math.min(3, values.length);
+  const full = values.length === 5, single = values.length === 1;
+  const s = shows('states');
+  const separate = `<div class="check ${two ? 'is-ticked' : ''} ${s ? 'is-hot' : ''}" data-n="Separate"><u></u>Separate horizontal and vertical</div>${help('Separate')}`;
+  const options = (i) => ({
+    writing: shows('writing') && i + 1 === active,
+    remove: single ? 'is-off' : s && i === 0 ? 'is-hot' : '',
+    pick: s && i === 0 ? 'is-hot' : s && i === 1 ? 'is-key' : '',
+    slider: s ? ['is-hot', 'is-on', 'is-key', '', ''][i] : '',
+    field: s ? ['is-hot', 'is-typing', '', 'is-typing', ''][i] : '',
+    typing: s && (i === 1 || i === 3),
+  });
+  const notices = (shows('off-stage') ? notice("The mouse is set to 1500 DPI, which isn't one of its stages.", 'Use stage 3', ...(full ? [] : ['Add it as a stage'])) : '')
+    + (shows('pointer') ? notice("Over Bluetooth the pointer now moves faster than through the receiver. The mouse's DPI is the same; Windows' \"Enhance pointer precision\" speeds up Bluetooth's fewer, larger movements more.", 'Turn it off') : '');
+  return {
+    says: 'Changes are written to the mouse when you let go, and read back.',
+    notices,
+    html: `
+    <div class="section">
+      ${CONTENT < 600 ? `${heading('Sensitivity stages')}<div class="plain-row">${separate}</div>` : heading('Sensitivity stages', true, `<span class="grow"></span>${separate}`)}
+      <div class="ticks" style="margin:0 156px 0 192px">${(CONTENT - 348 < 150 ? [100, 18000] : CONTENT - 348 < 300 ? [100, 400, 1600, 18000] : [100, 400, 800, 1600, 3200, 6400, 18000]).map((v) => `<span style="left:${place(v)}%">${v}</span>`).join('')}</div>
+      ${values.map((v, i) => stage(i + 1, v, i + 1 === active, options(i))).join('')}
+      <div class="with-reason" style="height:36px">${button('Add stage', full ? 'is-off' : '')}<span>${values.length} of 5${full ? '. A mouse holds up to 5 stages.' : single ? '. A mouse needs at least one stage.' : ''}</span></div>
+    </div>
+    <div class="section">
+      ${heading('Report rate', true, shows('writing') ? '<span class="writing muted">writing...</span>' : '')}
+      <div class="with-reason"><div class="choices ${far() ? 'is-off' : ''}">
+        ${[['125 Hz', 8], ['500 Hz', 2], ['1000 Hz', 1]].map(([hz, ms], i) => `<div class="choice ${i === 2 && !far() ? 'is-chosen' : ''} ${s ? ['is-hot', 'is-on', 'is-key'][i] : ''}" data-n="${hz}">${hz}<small>every ${ms} ms</small></div>`).join('')}
+      </div><span style="flex:1">${far() ? RECEIVER_ONLY : "The difference is hard to feel. The rate shown is read back from the mouse."}</span></div>
+    </div>
+    <div class="section">
+      ${heading('Pointer in Windows', false)}
+      <div class="check ${far() ? 'is-ticked' : ''}" data-n="Enhance pointer precision"><u></u>Enhance pointer precision</div>
+      <p class="muted" data-n="explanation">A setting of Windows, for every mouse on this computer: the faster you move the mouse, the further the pointer goes for the same distance. When it is off, the pointer moves the same over Bluetooth and through the receiver.</p>
+    </div>${also()}`,
+  };
+}
+
+// ---- Buttons -------------------------------------------------------------------------------------------------------
+// The shapes and the attributes of devices/razer-basilisk-v3-x-hyperspeed.svg, in its viewBox. The program reads the
+// file: x, y are data-anchor-x and -y, top is data-label-y. The parts lie one over the other in this order, whichever is
+// chosen: a chosen button must not cover the wheel.
+const BODY = 'M310 32 C362 32 392 74 396 136 C400 200 390 274 362 316 C346 340 274 340 258 316 C234 280 224 222 226 164 C228 100 258 32 310 32 Z';
+const PARTS = [
+  { id: 'left', name: 'Left button', shape: '<path d="M308 34 C266 36 240 80 233 142 Q270 151 308 153 Z"', x: 212, y: 70, top: 30, side: 'left', does: 'Left click', kind: 'mouse', locked: true },
+  { id: 'right', name: 'Right button', shape: '<path d="M312 34 C354 36 382 78 389 140 Q350 151 312 153 Z"', x: 272, y: 70, top: 30, side: 'right', does: 'Right click', kind: 'mouse' },
+  { id: 'wheel_click', name: 'Wheel click', shape: '<rect x="301" y="64" width="18" height="42" rx="9"', x: 250, y: 107, top: 90, side: 'right', does: 'Middle click', kind: 'mouse', where: 'Press the wheel down.' },
+  { id: 'wheel_up', name: 'Wheel up', shape: '<path d="M310 44 l-7 10 h14 z"', x: 234, y: 76, top: 90, side: 'left', does: 'Scroll', kind: 'scroll', where: 'Rolling the wheel away from you.' },
+  { id: 'wheel_down', name: 'Wheel down', shape: '<path d="M310 126 l-7 -10 h14 z"', x: 248, y: 143, top: 150, side: 'right', does: 'Scroll', kind: 'scroll', where: 'Rolling the wheel towards you.' },
+  { id: 'top', name: 'Top button', shape: '<rect x="303" y="133" width="14" height="14" rx="4"', x: 248, y: 162, top: 210, side: 'right', does: 'Set by other software', kind: 'other', changed: true, where: 'Behind the wheel.' },
+  { id: 'hypershift', name: 'HyperShift button', shape: '<rect x="222" y="152" width="10" height="24" rx="4"', x: 153, y: 186, top: 150, side: 'left', does: 'HyperShift', kind: 'hypershift', where: 'On the left side, in front of the thumb buttons.' },
+  { id: 'thumb_front', name: 'Thumb button, front', shape: '<rect x="216" y="184" width="12" height="34" rx="5"', x: 147, y: 223, top: 210, side: 'left', does: 'Ctrl+Shift+Alt+Win+Print Screen', kind: 'key', changed: true, where: 'Under your thumb, at the front.' },
+  { id: 'thumb_back', name: 'Thumb button, back', shape: '<rect x="218" y="224" width="12" height="34" rx="5"', x: 149, y: 263, top: 270, side: 'left', does: 'Volume down', kind: 'media', changed: true, where: 'Under your thumb, at the back.' },
+];
+const MEDIA = ['Play / pause', 'Next track', 'Previous track', 'Stop', 'Volume up', 'Volume down', 'Mute', 'Mail', 'Browser home', 'Calculator', 'Search'];
+const MOUSE = ['Left click', 'Right click', 'Middle click', 'Back', 'Forward'];
+const DOES = { 'Volume down': 'Lowers the system volume.', Mail: 'Opens the app Windows uses for e-mail, which may be your browser.' };
+
+function drawing(chosen) {
+  const width = CONTENT < 755 ? CONTENT : CONTENT - 16 - 248, room = width - 320;
+  const scale = Math.min(1, (room - 14) / 185);        // the mouse with its thumb buttons is 185 wide
+  const mx = (x) => 160 + room / 2 + (x - 237.5) * scale;
+  const my = (y) => 98 + (y - 120) * scale;            // the wheel stays where it is, so that no two lines cross
+  const state = (p) => `${p.id === chosen ? 'is-chosen' : ''} ${p.changed ? 'changed' : ''} ${p.locked ? 'locked' : ''} ${shows('states') && p.id === 'thumb_back' ? 'is-hot' : ''}`;
+  const leaders = PARTS.map((p) => {
+    const y = p.top - 30 + 13, edge = p.side === 'left' ? 162 : width - 162, near = p.side === 'left' ? 166 : width - 166;
+    return `<path class="leader ${p.id === chosen ? 'is-chosen' : ''}" d="M${mx(p.x)} ${my(p.y)} L${near} ${y + .5} L${edge} ${y + .5}"/><circle class="end ${p.id === chosen ? 'is-chosen' : ''}" cx="${mx(p.x)}" cy="${my(p.y)}" r="2.5"/>`;
+  }).join('');
+  const shapes = `<g transform="translate(${mx(0) - 69 * scale} ${my(0) + 22 * scale}) scale(${scale})">
+    <path class="body" vector-effect="non-scaling-stroke" d="${BODY}"/>
+    ${PARTS.map((p) => `${p.shape} class="part ${state(p)}" vector-effect="non-scaling-stroke"/>`).join('')}</g>`;
+  const height = Math.round(Math.max(298, my(361)));
+  return `<div class="mouse" style="height:${height}px" data-n="drawing, scale ${scale.toFixed(3)}"><svg width="${width}" height="${height}">${shapes}${leaders}</svg>
+    ${PARTS.map((p) => `<div class="callout ${p.side} ${p.id === chosen ? 'is-chosen' : ''} ${p.kind === 'other' ? 'other' : ''} ${shows('states') ? { thumb_back: 'is-hot', wheel_click: 'is-key' }[p.id] ?? '' : ''}" style="top:${p.top - 30}px;${p.side}:0" data-n="${p.name}">
+      <small>${p.name}</small><span>${p.locked ? sign(SIGN.lock) : ''}${keys(p.does)}</span></div>`).join('')}</div>`;
+}
+
+function panel(p) {
+  const kind = at.kind === 'now' ? p.kind : at.kind;
+  const kinds = [...(p.id.startsWith('wheel_') && p.id !== 'wheel_click' ? [['scroll', 'Scroll']] : []), ['mouse', 'Mouse button'], ['key', 'Keyboard key or shortcut'],
+    ['media', 'Media and apps'], ['nothing', 'Nothing'], ...(p.id === 'hypershift' ? [['hypershift', 'HyperShift']] : [])];
+  const radios = (all, now) => `<div class="radios">${all.map((name) => `<div class="radio ${name === now ? 'is-ticked' : ''} ${shows('states') && name === 'Mute' ? 'is-hot' : ''}" data-n="${name}"><u></u>${name}</div>`).join('')}</div>`;
+  const now = kind === p.kind ? p.does : '';
+  const up = p.id === 'wheel_up' ? 'up' : 'down';
+  const choice = {
+    mouse: () => radios(MOUSE, now),
+    media: () => `${radios(MEDIA, now)}<div class="gap"></div><p class="muted" style="height:72px">${DOES[now] ?? 'Keys that control playback or open apps.'}<br>Windows decides what opens.</p>`,
+    key: () => {
+      const typed = { longest: 'Ctrl+Shift+Alt+Win+Print Screen', none: '', modifier: 'Ctrl', 'page-down': 'Page Down' }[at.keys];
+      return `<div class="recorder ${typed.length > 28 ? '' : 'one'} ${typed.length < 5 ? 'is-typing' : ''}" data-n="recorder">${typed ? keys(typed) : '<span class="muted">Press a key...</span>'}</div>
+        <p class="muted" style="padding:8px 0">${at.keys === 'modifier' ? 'Add a key to Ctrl. A modifier on its own does nothing.' : "Press the key or shortcut now. Tab moves on. Alt+F4 and keys Windows keeps, such as Win+L, can't be recorded."}</p>
+        <div class="drop" data-n="Other keys">Other keys<i>&#xE70D;</i></div><div class="gap"></div>${button('Use this key', typed.length < 5 ? 'is-off' : '')}`;
+    },
+    nothing: () => `<p class="muted" style="padding-bottom:8px">The control does nothing when pressed.${up && p.kind === 'scroll' ? ` Rolling the wheel this way will no longer scroll.` : ''}</p>${button('Set it to do nothing')}`,
+    scroll: () => `<p class="muted">The wheel's normal job. Anything else replaces scrolling ${up}.</p>`,
+    hypershift: () => `<p class="muted">A button that, while held, can give the other buttons a second set of actions. It is this button's role when the mouse ships. Whether it works with Myelin Mouse isn't known yet.</p>`,
+    other: () => `<div class="caution">${sign(SIGN.caution)}<p>Set by other software. Myelin Mouse keeps it as it is, but can't recreate it once you replace it.</p></div><p class="muted" style="padding-top:8px">Bytes: 06 01 0B 00 00</p>`,
+  };
+  const does = shows('writing') ? 'writing...' : `Now: ${keys(p.does)}`;
+  const below = CONTENT < 755;
+  return `<div class="panel ${below ? 'under' : ''} ${CONTENT < 554 ? 'whole' : ''}" data-n="panel"><div class="first"><div class="heading">${p.name}</div>
+    <p class="muted" data-n="where and now">${p.where ? `${p.where}<br>` : ''}${does}</p><div class="gap"></div>
+    ${p.locked ? `<div class="caution">${sign(SIGN.lock, 'style="color:var(--muted)"')}<p>The left button can't be changed, so the mouse always has a way to click.</p></div>` : `
+    <div class="list" data-n="kinds">${kinds.map(([id, name]) => `<div class="${id === kind ? 'is-chosen' : ''} ${shows('states') ? { mouse: 'is-hot', key: 'is-key' }[id] ?? '' : ''}" data-n="${name}">${name}</div>`).join('')}</div>
+    </div><div class="then"><div class="gap"></div>${choice[kind]()}`}</div></div>`;
+}
+
+function buttons_() {
+  const p = PARTS.find((one) => one.id === at.select);
+  return {
+    says: 'What each control does. Stored in the mouse, so it works without Myelin Mouse running.',
+    notices: '',
+    html: `<div class="two-parts" style="${CONTENT < 755 ? 'display:block' : ''}"><div style="flex:1">${drawing(p.id)}
+      <p class="muted" style="padding:8px 0" data-n="not in this version">Not in this version: second button layer (HyperShift), stage switching with the DPI button, macros.</p></div>${panel(p)}</div>${also()}`,
+  };
+}
+
+// ---- pieces that several screens share -----------------------------------------------------------------------------
+const facts = (rows, width) => rows.map(([name, value]) => `<div class="fact"><span class="muted" style="width:${width}px">${name}</span><span class="value" data-n="${name}">${value}</span></div>`).join('');
+const linked = (text, to, hint = true) => heading(text, hint, `<span class="grow"></span><div class="link" data-n="to ${to}">${to}<i>&#xE76C;</i></div>`);
+// Under the name stand the limits; a time that is no whole or half minute stands there in words instead.
+const range = (name, limits, share, value, unit, extra = {}) => `<div class="range ${extra.off ?? ''}" data-n="${name}">
+  <div class="name">${name}${help(name)}</div><span class="limits">${extra.writing ? 'writing...' : limits}</span>
+  <div class="slider ${extra.off ?? ''}"><s style="width:${share}%"></s><b style="left:${share}%"></b></div><div class="field number ${extra.off ?? ''}">${value}</div><span class="unit">${unit}</span></div>`;
+const row = (names, chosen, width, off = '') => `<div class="choices ${off}">${names.map((n) => `<div class="choice low-one ${n === chosen ? 'is-chosen' : ''}" style="width:${width}px" data-n="${n}">${n}</div>`).join('')}</div>`;
+const notice = (text, ...actions) => `<div class="message told notice" data-n="notice">${sign(SIGN.caution)}<div class="says">${text}</div>${actions.map((a) => button(a)).join('')}</div>`;
+const far = () => at.over === 'bluetooth';
+const RECEIVER_ONLY = "Only through the receiver. The mouse is on Bluetooth, which doesn't reach this setting.";
+const COLORS = { Green: '#44D62C', White: '#FFFFFF', Red: '#FF3B30', Orange: '#FF9500', Yellow: '#FFD60A', Teal: '#2DD4BF', Blue: '#0A84FF', Indigo: '#5E5CE6', Purple: '#BF5AF2', Pink: '#FF2D92' };
+const EFFECTS = ['Off', 'Static', 'Breathing', 'Spectrum', 'Wave', 'Reactive'];
+const effect = () => (at.effect === 'other' ? '' : at.effect[0].toUpperCase() + at.effect.slice(1));
+const inColor = () => ['static', 'breathing', 'reactive'].includes(at.effect);
+const lightWords = () => (at.effect === 'other' ? 'Set by other software' : `${effect()}${inColor() ? ', #44D62C' : ''}${at.effect === 'reactive' ? ', speed 3' : ''}`);
+const wheel = () => `<div class="wheel" data-n="wheel light"><i style="${inColor() ? 'background:#44D62C' : ['spectrum', 'wave'].includes(at.effect) ? 'background:linear-gradient(#FF3344,#FFDD00,#33DD66,#3399FF,#AA55FF)' : ''}"></i></div>`;
+const stagesNow = () => ({ five: [400, 800, at.show.includes('confirmed') ? 1800 : 1600, 3200, 6400], three: [400, 1600, 18000], one: [1600],
+  'two-values': [[400, 400], [800, 400], [1600, 1600], [3200, 2400], [18000, 18000]] }[at.stages]);
+
+function also(screen) {
+  if (!shows('also')) return '';
+  return `<div class="section">${heading('Also on this mouse', false)}
+    ${range('Tilt wheel speed', '1 to 10', 44, 5, '')}${range('Logo brightness', '0% to 100%', 60, 60, '%')}
+    <div class="plain-row"><span class="grow">Debounce time</span>${row(['2 ms', '4 ms', '8 ms'], '4 ms', 64)}</div>
+    <div class="plain-row"><div class="check is-ticked" data-n="Wake on lift"><u></u>Wake on lift</div>${help('Wake on lift')}</div>
+    <div class="plain-row"><span class="grow">Charging cycles</span><span>112</span></div></div>`;
+}
+
+// ---- Overview ------------------------------------------------------------------------------------------------------
+function overview_() {
+  const values = stagesNow(), active = Math.min(3, values.length), now = values[active - 1];
+  const words = (v) => (Array.isArray(v) && v[0] !== v[1] ? `${v[0]} × ${v[1]}` : `${Array.isArray(v) ? v[0] : v}`);
+  const changed = PARTS.filter((p) => p.changed);
+  const all = shows('all-notices');
+  // One below the other where two would break the names of keys, with what can be changed here before the longest list.
+  const single = CONTENT < 628, column = single ? CONTENT : (CONTENT - 28) / 2;
+  const tray = shows('tray');
+  return {
+    says: 'Your mouse as it is right now.',
+    notices: (all || shows('old-failure') ? notice("Couldn't change the sleep timer. The mouse stopped answering; it may be asleep. Move it, then try again.", 'Try again') : '')
+      + (all || shows('off-stage') ? notice("The mouse is set to 1500 DPI, which isn't one of its stages.", 'Use stage 3', ...(values.length < 5 ? ['Add it as a stage'] : [])) : '')
+      + (all || shows('other') ? notice('Set by other software: Top button. Myelin Mouse leaves it as it is.', 'Buttons') : ''),
+    html: `<div class="${single ? 'stacked' : 'columns'}"><div style="width:${column}px">
+      <div class="section">${linked('This mouse', 'Device', false)}<div class="with-picture"><svg viewBox="224 30 176 306" width="60" height="104" class="small-mouse"><path d="${BODY}"/><path d="M308 34 C266 36 240 80 233 142 Q270 151 308 153 Z"/><path d="M312 34 C354 36 382 78 389 140 Q350 151 312 153 Z"/><rect x="301" y="64" width="18" height="42" rx="9"/></svg>
+        <div style="flex:1"><p style="padding:4px 0">${at.mouse === 'longest' ? LONG : 'Basilisk V3 X HyperSpeed'}</p>${facts([['Connection', far() ? 'Bluetooth' : 'USB receiver'],
+          ['Battery', shows('unknown') ? 'Unknown' : `<span class="battery"><b style="width:41%"></b></span>41%`], ['Sleeps after', shows('unknown') ? 'Unknown' : '4 min 50 s']], 104)}</div></div></div>
+      <div class="section last">${linked('Buttons', 'Buttons', false)}${shows('usual') ? '<p class="muted">Every control does its usual job.</p>' : facts(changed.map((p) => [p.name, keys(p.does)]), 164)}</div></div>
+      <div style="width:${column}px">
+      <div class="section">${linked('Sensitivity', 'Performance')}<p style="padding:4px 0" data-n="active stage">Stage ${active}, ${words(now)} DPI</p>
+        <p class="muted" style="padding-bottom:8px">Report rate ${far() ? 'only through the receiver' : '1000 Hz'}</p>
+        <div class="choices">${values.map((v, i) => `<div class="choice stage-choice ${i + 1 === active ? 'is-chosen' : ''}" style="width:${Math.min(72, Math.floor((column + 4) / 5))}px;height:${at.stages === 'two-values' ? 62 : 44}px" data-n="stage ${i + 1}"><small>${i + 1}</small>${at.stages === 'two-values' ? (v[0] === v[1] ? v[0] : `${v[0]}<br>× ${v[1]}`) : v}</div>`).join('')}</div></div>
+      <div class="section">${linked('Lighting', 'Lighting')}<div class="with-picture" style="align-items:center;flex-wrap:wrap">${wheel()}<div style="flex:1;min-width:210px"><p>${lightWords()}</p><p class="muted">Brightness 33%</p></div>
+        ${at.effect === 'off' ? (shows('no-memory') ? '' : button('Light on')) : button('Light off')}</div></div></div></div>
+      <div class="section">${heading('Background', false)}<p class="muted">${tray ? 'Myelin Mouse stays in the tray when you close the window. Low battery notification at 15%. Starts with Windows.' : 'Myelin Mouse closes when you close the window. Nothing runs in the background.'} Change this in the menu behind the three dots.</p></div>`,
+  };
+}
+
+// ---- Lighting ------------------------------------------------------------------------------------------------------
+function lighting_() {
+  const writing = shows('writing') ? '<span class="writing muted">writing...</span>' : '';
+  return {
+    says: 'The wheel light.',
+    notices: '',
+    html: `<div class="section">${heading('Effect', true, writing)}<div class="with-picture" style="align-items:center">${CONTENT < 580 ? `<div class="radios three">${EFFECTS.map((n) => `<div class="radio ${n === effect() ? 'is-ticked' : ''}" data-n="${n}"><u></u>${n}</div>`).join('')}</div>` : row(EFFECTS, effect(), 90)}${wheel()}</div>
+      ${at.effect === 'other' ? `<div class="caution" style="padding-top:8px">${sign(SIGN.caution)}<p>Set by other software. Myelin Mouse keeps it as it is, but can't recreate it once you replace it.</p></div>` : ''}</div>
+      ${inColor() ? `<div class="section">${heading('Color', false)}<div class="swatches">${Object.entries(COLORS).map(([name, hex]) => `<div class="swatch ${name === 'Green' ? 'is-chosen' : ''} ${shows('states') ? { White: 'is-hot', Red: 'is-key' }[name] ?? '' : ''}" style="background:${hex}" data-n="${name}">${name === 'Green' ? sign(SIGN.done, 'style="color:#000000"') : ''}</div>`).join('')}<span class="muted">Green</span></div>
+        <div class="hue-row"><div class="field" data-n="hex">#44D62C</div><div class="slider hue" data-n="hue"><b style="left:31%"></b></div></div></div>` : ''}
+      ${at.effect === 'reactive' ? `<div class="section">${heading('Speed')}${row(['1', '2', '3', '4'], '3', 56)}</div>` : ''}
+      <div class="section">${range('Brightness', '0% to 100%', 33, 33, '%', { writing: shows('writing') })}</div>${also()}`,
+  };
+}
+
+// ---- Power ---------------------------------------------------------------------------------------------------------
+function power_() {
+  const on = shows('notify'), tray = on || shows('tray'), low = shows('low');
+  return {
+    says: 'Battery and sleep. The mouse keeps these itself.',
+    notices: '',
+    html: `<div class="section">${heading('Battery', false)}<div class="with-picture" style="align-items:center;height:28px">${shows('unknown') ? '<span class="muted">Unknown</span>' : `<span class="big" data-n="percent">${low ? 9 : 41}%</span><span class="battery large"><b style="width:${low ? 9 : 41}%"></b></span>${low ? `<span class="caution">${sign(SIGN.caution)}Low</span>` : ''}<span class="muted">Read 2 minutes ago</span>`}</div></div>
+      <div class="section">${heading('Sleep', false)}${range('Sleep after', 'now 4 min 50 s', 27, '4.83', 'min', { writing: shows('writing') })}${range('Low power mode from', '1% to 100%', 4, 5, '%')}</div>${also()}
+      <div class="section">${heading('Notification', false)}<div class="plain-row"><div class="check ${on ? 'is-ticked' : ''}" data-n="Low battery notification"><u></u>Low battery notification</div>${help('Low battery notification')}</div>
+        <div class="with-reason ${on ? '' : 'is-off'}"><span class="${on ? '' : 'off'}" style="${on ? 'color:var(--text)' : ''}">Notify me at</span><div class="field number ${on ? '' : 'is-off'}" style="width:56px" data-n="Notify me at">15</div><span>%</span><span>You'll get a second one at 5%.</span></div>
+        ${tray ? '' : '<p class="muted" style="padding-top:8px">Needs Myelin Mouse in the tray, which is off. Switching this on asks to turn it on.</p>'}</div>`,
+  };
+}
+
+// ---- Device --------------------------------------------------------------------------------------------------------
+const LOG = [['14:05:12', 'sleep timer · set', 'ok', '00 1F 00 00 00 02 07 03 01 22'], ['14:05:12', 'sleep timer · read', 'ok', '00 1F 00 00 00 02 07 83 00 00'], ['14:05:11', 'low power mode · read', 'not supported', '00 1F 00 00 00 01 07 81 00 00'],
+  ['14:05:11', 'lighting effect · read', 'ok', '00 1F 00 00 00 0C 0F 82 01 01'], ['14:05:10', '0F/90', 'no answer', '00 1F 00 00 00 03 0F 90 01 01'], ['14:05:10', 'stages · set', 'ok', '00 1F 00 00 00 26 04 06 01 03'], ['14:05:09', 'battery · read', 'asleep', '00 1F 00 00 00 02 07 80 00 00']];
+function device_() {
+  const open = shows('diagnostics'), undo = shows('nothing-changed') ? ['Myelin Mouse has not changed this mouse since it opened.', 'is-off'] : shows('same-again') ? ['Every setting is as it was at 14:02.', 'is-off'] : ['Puts every setting back to how it was at 14:02. 3 settings have changed since.', ''];
+  const bytes = '00 1F 00 00 00 02 07 03 01 22' + ' 00'.repeat(80);
+  return {
+    says: 'What the mouse says about itself, and what Myelin Mouse has done.',
+    notices: '',
+    html: `<div class="section">${heading('This mouse', false, `<span class="grow"></span>${button(shows('copied') ? 'Copied' : 'Copy all')}`)}
+        ${facts([['Model', 'Razer Basilisk V3 X HyperSpeed'], ['Ids', '1532:00B9'], ['Serial number', 'PM0000X00000000'], ['Firmware', '1.2'], ['Connection', far() ? 'Bluetooth' : 'USB receiver'], ['Mode', 'Normal']], 128)}</div>
+      <div class="section">${heading('Razer software', false)}${facts([['Razer Synapse', 'Not running'], ['Drivers in use', shows('drivers') ? 'RzCommon, RzDev_00b9' : 'None']], 128)}</div>${also()}
+      <div class="section">${heading('Undo all changes')}<div class="plain-row"><p class="muted grow">${undo[0]}</p>${button('Undo all changes...', undo[1])}</div></div>
+      <div class="section"><div class="head"><div class="icon-button plain" data-n="Show the exchanges" style="width:24px">${sign(open ? 'E70D' : 'E76C', 'style="font-size:12px"')}</div><span class="heading">Diagnostics</span>${help('Diagnostics')}<span class="grow"></span>${open ? `${button('Copy')}<span style="width:4px"></span>${button('Clear')}` : ''}</div>
+        ${open ? `<div class="log" data-n="exchanges"><div class="log-head"><span>Time</span><span>What</span><span>Status</span><span>Sent</span></div>${LOG.map((l, i) => `<div class="${i === 0 ? 'is-chosen' : ''}">${l.map((v, k) => `<span class="${k === 2 && v !== 'ok' ? 'bad' : ''}">${v}${k === 3 ? '...' : ''}</span>`).join('')}</div>`).join('')}</div>
+        <p class="muted" style="padding-top:8px" data-n="sent">Sent</p><p>${bytes}</p><p class="muted" data-n="received">Received</p><p>${bytes.replace('00 1F', '02 1F')}</p>` : ''}</div>
+      ${shows('development') ? `<div class="section">${heading('Development', false)}<p class="muted" style="padding-bottom:8px">Only in development builds: makes the next write fail before anything is sent.</p>${button('Next write: mouse not answering')} ${button('Next write: refused')}</div>` : ''}`,
+  };
+}
+
+// ---- the states of the connection ----------------------------------------------------------------------------------
+const LONG = 'Basilisk V3 Pro 35K Phantom Green Edition';
+const STATES = {
+  'no-mouse': ['No mouse', 'E88E', 'No supported mouse found', 'Plug in the receiver, or switch the mouse on.', 'Myelin Mouse notices when it is there.'],
+  asleep: ['Mouse asleep', 'E708', "The mouse isn't answering", 'Move it or press a button to wake it.', 'Checking again every 2 seconds.'],
+  synapse: ['Synapse running', 'E769', 'Razer Synapse is running', 'Myelin Mouse and Synapse use the same channel to the mouse, and their messages mix. Close Synapse, including its tray icon, and Myelin Mouse carries on.', 'Checking again every 2 seconds.'],
+};
+function stateHtml() {
+  const [, code, title, text, then] = STATES[at.state];
+  return `<div class="state-screen">${sign(code, 'style="font-size:32px;line-height:32px;width:32px;height:32px;color:var(--muted)"')}<h1 data-n="title">${title}</h1><p>${text}</p>
+    ${at.state === 'synapse' ? "<p class=\"muted\">Why Myelin Mouse waits: it ignores an answer meant for Synapse, but Synapse could take one of its answers for its own and write that wrong value back to the mouse, which keeps it after both programs close. So while Synapse runs, Myelin Mouse sends the mouse nothing.</p>" : ''}
+    <p class="muted">${then}</p>${at.state === 'no-mouse' ? `<p class="muted" style="padding-top:12px">Supported mice</p><p>Razer Basilisk V3 X HyperSpeed <span class="muted">1532:00B9</span></p>` : ''}</div>`;
+}
+const looking = () => [150, 90, 90].map((h) => `<div class="blank" style="height:${h}px"><b style="width:30%"></b><b style="width:70%"></b><b style="width:55%"></b></div>`).join('');
+
+// ---- what lies over the window: menus, the tooltip, an explanation, questions, Features -----------------------------
+const menu = (rows, style) => `<div class="menu" style="${style}" data-n="menu">${rows.map((r) => (r === '-' ? '<hr>' : `<div class="${r.off ? 'off' : ''} ${r.hot ? 'hot' : ''}"><i>${r.tick ? '&#xE73E;' : r.dot ? '&#xE915;' : ''}</i><span style="${r.bold ? 'font-weight:600' : ''}">${r.name}</span><u>${r.key ?? ''}</u><i>${r.more ? '&#xE76C;' : ''}</i></div>`)).join('')}</div>`;
+const TRAY_SHOWS = ['Mouse', 'Battery', 'Battery number', 'Mouse and battery', 'Active stage', 'Stage and battery'];
+function menus() {
+  const ready = !at.state, on = shows('tray');
+  const main = menu([{ name: 'Refresh', key: 'F5', off: !ready }, '-', { name: 'Keep Myelin Mouse in the tray', tick: on }, { name: 'Start with Windows', tick: on }, { name: 'Low battery notification', tick: on },
+    { name: 'Tray icon', more: true, hot: shows('menu-icon') }, '-', { name: 'Undo all changes...', off: !ready }, '-', { name: 'Features', key: 'F1' }], `right:6px;top:${31 + 36}px;width:270px`);
+  const icon = menu(TRAY_SHOWS.map((name, i) => ({ name, dot: i === 0 })), `right:274px;top:${31 + 36 + 107}px;width:190px`);
+  return (shows('menu') || shows('menu-icon') ? main : '') + (shows('menu-icon') ? icon : '');
+}
+const TRAY_MENU = [{ name: 'Battery 41%', off: true }, '-', { name: 'Open Myelin Mouse', bold: true }, { name: 'Quit' }];
+const TRAY_MENU_AWAY = [{ name: 'Mouse asleep', off: true }, '-', { name: 'Open Myelin Mouse', bold: true }, { name: 'Quit' }];
+
+const QUESTIONS = {
+  wheel: ['Stop scrolling down?', 'Wheel down will do "Page Down" instead of scrolling down. Scrolling down stops working until you set it back to Scroll.', 'Remap Wheel down'],
+  hypershift: ['Replace HyperShift?', "This button is set to HyperShift. Whether HyperShift works with Myelin Mouse isn't known yet; if it does, a second set of button actions becomes usable.", 'Replace'],
+  axes: ['Use one sensitivity for both directions?', 'Some stages have different horizontal and vertical values. Which should every stage keep?', 'Keep horizontal', 'Keep vertical'],
+  tray: ['Keep Myelin Mouse in the tray?', 'Low battery notification needs Myelin Mouse to stay in the tray after you close the window.', 'Keep in tray'],
+  'tray-off': ['Switch off what needs the tray?', 'Low battery notification and Start with Windows need Myelin Mouse in the tray, so they switch off with it.', 'Switch them off'],
+  undo: ['Undo all changes?', `Puts 3 settings back to how they were at 14:02.\n\nSensitivity stages: 400, 800, 1800, 3200, 6400 DPI → 400, 800, 1600, 3200, 6400 DPI\nSleep timer: 5 min → 4 min 50 s\nTop button: Play / pause → Set by other software`, 'Undo all changes'],
+  'undo-stage': ['Undo all changes?', 'Puts 1 setting back to how it was at 14:02.\n\nSensitivity stages: Stage 2, 800 DPI → Stage 1, 400 DPI', 'Undo all changes'],
+};
+const EXPLAINS = {
+  performance: ['Up to five saved sensitivities. One is active at a time. DPI is how far the pointer moves for each inch the mouse moves; higher is faster.', 20, 32],
+};
+
+const FEATURES = [
+  ['Overview'], ['This mouse', 'Its name, how it is connected, its battery, and when it sleeps.'], ['Active stage', 'Makes a sensitivity stage active with one click.'], ['Light on, Light off', 'Switches the light off, and back to the effect it had.'], ['Changed buttons', 'Lists every control that does not do its usual job.'], ['Notices', "Says when a change failed, when the sensitivity is not the active stage's, and when other software set a button."],
+  ['Performance'], ['Sensitivity stages', 'One to five stages, each from 100 to 18000 DPI. Drag the slider, or type a value.'], ['Separate horizontal and vertical', 'Gives each stage two values, for sideways and for up and down.'], ['Report rate', 'How often the mouse tells the computer where it is: 125, 500 or 1000 times a second. Only through the receiver.'], ['Enhance pointer precision', "Windows' own setting, which makes the pointer faster over Bluetooth."],
+  ['Buttons'], ['Mouse button', 'Left, right or middle click, back, forward.'], ['Keyboard key or shortcut', 'Press the key once and it is recorded, with Ctrl, Shift, Alt and Win.'], ['Media and apps', 'Play, volume, mail, calculator and more.'], ['Nothing', 'Switches a control off. The left button always clicks.'], ['Scroll', 'Gives a wheel direction its normal job back.'], ['HyperShift', 'Gives its button the role back that it has when the mouse ships.'],
+  ['Lighting'], ['Effect', 'Off, static, breathing, spectrum, wave or reactive.'], ['Color', 'Ten colors, any other by its hex value, and a slider for the hue.'], ['Speed', 'How fast the reactive light fades.'], ['Brightness', 'From 0% to 100%.'],
+  ['Power'], ['Sleep after', 'How long the mouse waits before it sleeps: 1 to 15 minutes.'], ['Low power mode from', 'Below this battery level the mouse switches to its low power mode.'], ['Low battery notification', 'A Windows notification at the level you choose, and one more at 5%. Needs the tray.'],
+  ['Device'], ['Copy all', "Copies the mouse's name, serial number and firmware for a report."], ['Razer software', "Says whether Razer Synapse runs and which of Razer's drivers are in use."], ['Undo all changes', 'Puts every setting back to how it was when Myelin Mouse opened. Also in the menu.'], ['Diagnostics', 'The last 200 messages to the mouse and its answers.'],
+  ['Every change'], ['Undo', 'Each change is written to the mouse at once, read back, and can be undone.'], ['Backup', 'Every setting is saved before the first change. The last 20 are kept.'],
+  ['Tray'], ['Keep Myelin Mouse in the tray', 'Closing the window leaves the program beside the clock instead of ending it. Windows may put a new icon in the hidden icons (^); drag it onto the taskbar to keep it in sight.'], ['Icon beside the clock', "Its tooltip tells the battery and the active stage, or why the mouse can't be reached. A left click opens the window. A right click opens a menu with the battery, Open Myelin Mouse and Quit."], ['Tray icon', 'What the icon shows: the mouse, its battery, the battery as a number, the active stage, or two of them.'], ['Start with Windows', 'Starts in the tray when you sign in, without opening the window. Needs the tray.'],
+  ['About'], ['Version', '1.0.0'], ['License', 'Free software under the GPL-3.0.'], ['Trademarks', 'Not affiliated with Razer.'],
+  ['Keys'], ['Tab / Shift+Tab', 'Goes to the next or the previous control.'], ['← → ↑ ↓', 'Move in a list, and move a slider by one step. While the key stays down the value only moves; it is written when the key comes up.'], ['Space / Enter', 'Presses what has the keyboard, or chooses it in a list.'], ['F5', 'Reads every setting from the mouse again.'], ['Esc', 'Takes back what is being typed, or closes an explanation or a question.'], ['F1', 'Opens and closes this list. Esc closes it too.'],
+];
+function features() {
+  const wide = 704, high = 581;  // the inside of 720x620 at 100 %
+  const first = Math.round((wide - 17 - 33) * .36);
+  return `<div class="features" style="left:${Math.round((INSIDE[0] - 720) / 2)}px;top:${at.size === 'first' ? 62 : 0}px" data-n="Features"><div class="win-title"><span style="padding-left:10px">Features</span><i>&#xE8BB;</i></div>
+    <div class="list-room" style="width:${wide}px;height:${high}px"><div style="padding:14px 28px 0 22px;margin-top:-${at.scroll ?? 0}px">${FEATURES.map(([a, b], i) => (b ? `<div class="feature"><span style="width:${first}px">${a}</span><span class="muted">${b}</span></div>` : `<div class="heading" style="margin-top:${i ? 10 : 0}px">${a}</div>`)).join('')}</div>
+    <div class="scrollbar used"><i style="top:0">&#xE70E;</i><b style="top:${17 + (at.scroll ? 300 : 0)}px;height:210px"></b><i style="bottom:0">&#xE70D;</i></div></div></div>`;
+}
+
+// ---- a question: Windows' own dialog -------------------------------------------------------------------------------
+function question(name) {
+  const [title, text, ...go] = QUESTIONS[name];
+  return `<div class="veil"></div><div class="task" style="left:${Math.round(INSIDE[0] / 2 - 200)}px;top:190px;width:400px" data-n="question">
+    <div class="caption"><span>Myelin Mouse</span><i>&#xE8BB;</i></div><h1>${title}</h1><p>${text}</p>
+    <footer>${go.map((g) => `<button>${g}</button>`).join('')}<button class="default">Cancel</button></footer></div>`;
+}
+
+// ---- the window ----------------------------------------------------------------------------------------------------
+const SCREENS = { overview: overview_, performance: performance_, buttons: buttons_, lighting: lighting_, power: power_, device: device_ };
+
+const CONFIRMED = { overview: 'Stage 3 set to 1800 DPI', performance: 'Stage 3 set to 1800 DPI', buttons: 'Thumb button, front set to Ctrl+Shift+Alt+Win+Print Screen',
+  lighting: 'Wheel light set to Reactive, #44D62C, speed 3', power: 'Sleep timer set to 4 min 50 s', device: 'Every setting is back as it was at 14:02' };
+
+function barHtml() {
+  const lost = at.state === 'lost', name = at.mouse === 'longest' ? LONG : 'Basilisk V3 X HyperSpeed';
+  const state = (text, quiet) => `<span class="state" ${quiet ? 'style="color:var(--muted)"' : ''} data-n="state">${quiet ? '' : sign(SIGN.caution)}${text}</span>`;
+  const left = at.state === 'looking' ? state('Looking for the mouse...', true) : STATES[at.state] ? state(STATES[at.state][0])
+    : `<span class="name" data-n="name">${name}</span>${lost ? state('Not answering') : `<span class="place" data-n="connection" style="min-width:96px">${far() ? 'Bluetooth' : 'USB receiver'}</span><span class="place" data-n="battery" style="min-width:96px">Battery ${shows('unknown') ? 'unknown' : '41%'}</span>`}`;
+  const open = shows('menu') || shows('menu-icon');
+  return `<div class="bar" data-n="bar">${left}<span class="grow"></span>${cell(SIGN.refresh, 'Refresh', at.state ? 'is-off' : shows('states') || shows('tooltip') ? 'is-hot' : '')}${cell(SIGN.info, 'Features', shows('features') ? 'is-open' : '')}${cell(SIGN.more, 'Menu', open ? 'is-open' : '')}</div>`;
+}
+
+function windowHtml() {
+  const screen = SCREENS[at.screen]();
+  const away = at.state && at.state !== 'lost';
+  if (at.state === 'looking') Object.assign(screen, { says: 'Reading the mouse...', notices: '', html: looking() });
+  else if (away) Object.assign(screen, { says: '', notices: '', html: stateHtml() });
+  const strip = `<div class="strip" data-n="sentence">${screen.says}</div>`;
+  const card = shows('confirmed')
+    ? `<div class="card" data-n="confirmation"><div class="says">${keys(CONFIRMED[at.screen])}</div>${at.screen === 'device' ? '' : button('Undo', shows('states') ? 'is-key' : '')}<div class="icon-button plain" data-n="Close">${sign(SIGN.close)}</div><b class="time"></b></div>`
+    : '';
+  const failures = (shows('failed') || shows('two-failed') ? message('failed', SIGN.failure, "Couldn't change the report rate. The mouse stopped answering; it may be asleep. Move it, then try again.", 'Try again') : '')
+    + (shows('two-failed') ? message('failed', SIGN.failure, `Couldn't change the top button. The mouse refused ${keys('Ctrl+Shift+Alt+Win+Print Screen')}.`, 'Try again') : '')
+    + (shows('undo-failed') ? message('failed', SIGN.failure, "Couldn't put back the report rate and the wheel light. The mouse is on Bluetooth, which doesn't reach the report rate. The mouse refused Static, #44D62C.") : '')
+    + (shows('repaired') ? message('', SIGN.done, 'The mouse lost its sleep timer, low power mode threshold and wheel light as it fell asleep on Bluetooth; Myelin Mouse put them back.') : '')
+    + (shows('repair-failed') ? message('failed', SIGN.failure, "The mouse lost its sleep timer, low power mode threshold and wheel light as it fell asleep on Bluetooth, and Myelin Mouse couldn't put them back.") : '')
+    + (at.state === 'lost' ? `<div class="message told notice" data-n="lost">${sign(SIGN.caution)}<div class="says">The mouse stopped answering. Checking again every 2 seconds; the values below are the last ones read.</div></div>` : '');
+  const [text, left, top] = EXPLAINS[at.screen] ?? [];
+  const asks = [...at.show.matchAll(/question-([a-z-]+)/g)].map((m) => question(m[1])).join('');
+  return `<div class="window ${at.gray ? 'gray' : ''}" style="width:${INSIDE[0]}px;height:${INSIDE[1] + 31}px">
+    <div class="win-title"><img src="../icon/icon-16.svg"><span>${away ? '' : `${at.mouse === 'longest' ? LONG : 'Basilisk V3 X HyperSpeed'} - `}Myelin Mouse</span><i>&#xE921;</i><i>&#xE922;</i><i>&#xE8BB;</i></div>
+    ${barHtml()}
+    <div class="below"><div class="nav" data-n="navigation">${NAV.map(([name, code]) => `<div class="${name.toLowerCase() === at.screen ? 'is-chosen' : ''}" data-n="${name}">${sign(code)}${name}</div>`).join('')}</div>
+      <div class="right">${strip}${failures}
+        <div class="scroll" data-n="room"><div class="screen ${at.state === 'lost' ? 'lost' : ''}" style="margin-top:-${shows('features') ? 0 : at.scroll ?? 0}px">${screen.notices ? `<div class="notices">${screen.notices}</div>` : ''}${screen.html}
+          ${shows('explain') && text ? `<div class="explains" style="left:${left}px;top:${top}px" data-n="explanation">${text}</div>` : ''}</div><div class="scrollbar" data-n="scroll bar"></div></div>${card}</div></div>
+    ${menus()}${shows('tray-menu') ? menu(TRAY_MENU, 'left:300px;top:200px;width:210px') + menu(TRAY_MENU_AWAY, 'left:540px;top:200px;width:210px') : ''}
+    ${shows('tooltip') ? `<div class="tip" style="right:42px;top:${31 + 39}px" data-n="tooltip">Refresh (F5)</div>` : ''}${asks}${shows('features') ? features() : ''}</div>`;
+}
+
+// ---- what is wrong with it: parts that are cut or lie over each other, and texts that do not fit -------------------
+function troubles(root) {
+  const found = [];
+  const room = root.querySelector('.screen').getBoundingClientRect();
+  for (const e of root.querySelectorAll('.right *, .bar *')) {
+    if (e.matches('.scroll, .screen, .explains, .log span:last-child') || e.closest('.explains') || e.closest('svg') || e.closest('.ticks')) continue;
+    const r = e.getBoundingClientRect();
+    if (e.closest('.screen') && (r.right > room.right - 11.5 || r.left < room.left + 19.5) && r.width && !e.matches('.panel')) found.push(`outside: ${e.className} ${e.textContent.trim().slice(0, 40)}`);
+    const beside = e.matches('.callout') || e.querySelector('.callout') ? 3 : 0;  // the strip of the chosen label stands in the gap
+    if (!e.matches('.slider') && e.scrollWidth > e.clientWidth + 1 + beside && e.clientWidth && getComputedStyle(e).display !== 'inline') found.push(`too wide: ${e.className} ${e.scrollWidth} in ${e.clientWidth} ${e.textContent.trim().slice(0, 40)}`);
+    if (e.matches('.recorder, .choice, .button, .field') && e.scrollHeight > e.clientHeight + 1) found.push(`too high: ${e.className} ${e.textContent.trim().slice(0, 40)}`);
+  }
+  const ends = PARTS.map((p) => { const d = root.querySelectorAll('.leader')[PARTS.indexOf(p)]?.getAttribute('d'); return d ? [p.name, ...d.match(/-?[\d.]+/g).slice(0, 4).map(Number)] : null; }).filter(Boolean);
+  const turn = (ax, ay, bx, by, cx, cy) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+  for (const [i, [n, a, b, c, d]] of ends.entries()) for (const [m, e, f, g, h] of ends.slice(i + 1))
+    if (turn(a, b, c, d, e, f) !== turn(a, b, c, d, g, h) && turn(e, f, g, h, a, b) !== turn(e, f, g, h, c, d)) found.push(`lines cross: ${n} / ${m}`);
+  const alone = [...root.querySelectorAll('.callout, .stage > *, .radio, .check, .button, .choice, .list > div, .help, p, .range > *, .fact, .link, .swatch, .field, .heading, .battery')];
+  for (let i = 0; i < alone.length; i++) for (let k = i + 1; k < alone.length; k++) {
+    const [a, b] = [alone[i], alone[k]];
+    if (a.contains(b) || b.contains(a) || a.closest('.features, .explains, .task') || b.closest('.features, .explains, .task')) continue;
+    const [r, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+    const w = Math.min(r.right, q.right) - Math.max(r.left, q.left), h = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+    if (w > 1.5 && h > 1.5) found.push(`over each other: ${a.dataset.n ?? a.className} / ${b.dataset.n ?? b.className}`);
+  }
+  return found;
+}
+
+function show() {
+  document.documentElement.dataset.theme = at.theme;
+  document.body.className = at.bare ? 'bare' : '';
+  const page = document.getElementById('page');
+  page.innerHTML = `${at.bare ? '' : `<div class="page-bar">${Object.entries(CHOICES).map(([k, all]) => `<label>${k} <select name="${k}">${all.map((v) => `<option ${v === at[k] ? 'selected' : ''} value="${v}">${v || '-'}</option>`).join('')}</select></label>`).join('')}</div>`}
+    <div class="page-window">${windowHtml()}</div>`;
+  const win = page.querySelector('.window'), origin = win.getBoundingClientRect();
+  // The scroll bar is there only when the screen is higher than its room.
+  const room = win.querySelector('.scroll'), screen = win.querySelector('.screen'), bar = win.querySelector('.scrollbar');
+  const last = Math.max(...[...screen.querySelectorAll('*')].map((e) => e.getBoundingClientRect().bottom)) - screen.getBoundingClientRect().top + 8;
+  win.dataset.needs = Math.round(last); win.dataset.room = room.clientHeight;
+  win.style.setProperty('--panel-line', `${Math.max(last, room.clientHeight)}px`);
+  if (last > room.clientHeight + 1) {
+    const h = room.clientHeight, track = h - 34;
+    bar.classList.add('used');
+    bar.innerHTML = `<i style="top:0">&#xE70E;</i><b style="top:17px;height:${Math.round((track * h) / last)}px"></b><i style="bottom:0">&#xE70D;</i>`;
+  }
+  const found = troubles(win), told = `The screen needs ${win.dataset.needs} of ${win.dataset.room}. ${found.length ? found.join('<br>') : 'Nothing is cut and nothing overlaps.'}`;
+  if (!at.bare || at.sizes) {
+    const rows = [...win.querySelectorAll('[data-n]')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.n, r.left - origin.left, r.top - origin.top - 31, r.width, r.height].map((v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v)); });
+    page.insertAdjacentHTML('beforeend', `<p style="margin:0 10px" id="found">${told}</p>`
+      + (at.sizes ? `<table class="sizes"><tr><th>Part</th><th>Left</th><th>Top</th><th>Width</th><th>Height</th></tr>${rows.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>` : ''));
+  }
+  for (const s of page.querySelectorAll('select')) s.onchange = () => { at[s.name] = s.value; location.hash = new URLSearchParams(Object.entries(at).filter(([k, v]) => v !== CHOICES[k]?.[0])).toString(); };
+  return told;
+}
+const open_ = () => { choose(location.hash.slice(1)); return show(); };
+addEventListener('hashchange', open_);
+Promise.all([document.fonts.load('13px "JetBrains Mono NL"'), document.fonts.load('700 15px "JetBrains Mono NL"')]).finally(open_);
+</script>
+</body>
+</html>

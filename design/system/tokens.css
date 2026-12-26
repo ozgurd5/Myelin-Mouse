@@ -1,0 +1,108 @@
+/*
+ * Myelin Mouse: every color and shared size of the native window. The only place in design/ where a color of the program stands.
+ *
+ * Colors are the table of the Simple apps; accent, heading and selection are green in place of its blue. Sizes are in
+ * units of 1/96 inch: the program multiplies them by the scale of the window and rounds.
+ */
+
+@font-face { font-family: "JetBrains Mono NL"; font-weight: 400; src: local("JetBrains Mono NL"), local("JetBrainsMonoNL-Regular"); }
+@font-face { font-family: "JetBrains Mono NL"; font-weight: 700; src: local("JetBrains Mono NL Bold"), local("JetBrainsMonoNL-Bold"); }
+
+:root, [data-theme="dark"] {
+  --back: #1E1F22;       /* windows, screens */
+  --bar: #2B2D31;        /* the bar, buttons at rest, messages */
+  --hot: #393C41;        /* under the pointer */
+  --on: #4B4F56;         /* pressed; the button of an open window or menu */
+  --field: #242529;      /* where something is typed */
+  --text: #DADDE2;
+  --muted: #9198A1;      /* explanations */
+  --line: #3D444D;       /* separates, means nothing */
+  --frame: #757C86;      /* the edge of a control */
+  --off: #5C6169;        /* cannot be used now */
+  --accent: #44D62C;     /* the chosen one, the keyboard's place, links */
+  --heading: #6BE257;
+  --selection: #234F1B;  /* the chosen row */
+  --danger: #FF7B72;     /* a failure */
+  --notice: #FFA657;     /* a caution */
+
+  /* The same words on the grounds where high contrast needs another color. */
+  --hot-text: var(--text);
+  --on-text: var(--text);
+  --chosen-text: var(--text);
+  --chosen-accent: var(--accent);
+  --chosen-muted: var(--muted);  /* signs only: the rest of a slider */
+  --hot-edge: var(--muted);
+  --on-edge: var(--text);
+}
+
+[data-theme="light"] {
+  --back: #FFFFFF;
+  --bar: #F3F4F6;
+  --hot: #E2E5E9;
+  --on: #D0D6DD;
+  --field: #FFFFFF;
+  --text: #1F2328;
+  --muted: #656D76;
+  --line: #D1D9E0;
+  --frame: #868E96;
+  --off: #ACB2BA;
+  --accent: #1C7510;
+  --heading: #17660C;
+  --selection: #C3EFBB;
+  --danger: #CF222E;
+  --notice: #8A5C00;
+}
+
+/*
+ * High contrast: no color of ours, only those Windows names (GetSysColor). The values here are those of Windows'
+ * "High Contrast Black", so that it can be looked at; the program reads whatever the person has set.
+ */
+[data-theme="contrast"] {
+  --back: #000000;           /* COLOR_WINDOW */
+  --bar: #000000;            /* COLOR_WINDOW */
+  --field: #000000;          /* COLOR_WINDOW */
+  --hot: #000000;            /* COLOR_WINDOW: what is pointed at changes its words and edge, or it would look chosen */
+  --on: #1AEBFF;             /* COLOR_HIGHLIGHT */
+  --selection: #1AEBFF;      /* COLOR_HIGHLIGHT */
+  --text: #FFFFFF;           /* COLOR_WINDOWTEXT */
+  --muted: #FFFFFF;          /* COLOR_WINDOWTEXT */
+  --heading: #FFFFFF;        /* COLOR_WINDOWTEXT */
+  --line: #FFFFFF;           /* COLOR_WINDOWTEXT */
+  --frame: #FFFFFF;          /* COLOR_WINDOWTEXT */
+  --danger: #FFFFFF;         /* COLOR_WINDOWTEXT: the sign and the words tell it */
+  --notice: #FFFFFF;         /* COLOR_WINDOWTEXT */
+  --off: #3FF23F;            /* COLOR_GRAYTEXT */
+  --accent: #1AEBFF;         /* COLOR_HIGHLIGHT */
+  --hot-text: #FFFF00;       /* COLOR_HOTLIGHT */
+  --on-text: #000000;        /* COLOR_HIGHLIGHTTEXT */
+  --chosen-text: #000000;    /* COLOR_HIGHLIGHTTEXT */
+  --chosen-accent: #000000;  /* COLOR_HIGHLIGHTTEXT */
+  --chosen-muted: #000000;   /* COLOR_HIGHLIGHTTEXT */
+  --hot-edge: #FFFF00;       /* COLOR_HOTLIGHT */
+  --on-edge: #FFFFFF;        /* COLOR_WINDOWTEXT */
+}
+
+:root {
+  --font: "JetBrains Mono NL", Consolas, monospace;
+  --signs: "Segoe MDL2 Assets";
+  --letter: 8px;         /* every letter of 13 regular is this wide at 100, 125, 150 and 200 % */
+  --row-text: 18px;      /* one line of 13 */
+
+  --h-bar: 40px;         /* and a line of 1 below it */
+  --h-strip: 40px;       /* the sentence of the screen */
+  --w-nav: 140px;        /* with its line of 1 */
+  --h-nav: 28px;
+  --h-control: 28px;     /* button, field, drop-down */
+  --h-row: 26px;         /* a row of a list or of radio buttons */
+  --h-heading: 28px;
+  --h-stage: 36px;
+  --s-box: 16px;         /* check box, radio button, signs */
+  --s-help: 18px;        /* "?", in an area of 24 */
+  --edge-left: 20px;
+  --edge-right: 12px;    /* then the scroll bar, whose room is always kept */
+  --w-scroll: 17px;
+  --between: 16px;       /* two sections */
+  --w-strip: 3px;        /* the mark of the chosen row and of a message */
+  --w-callout: 160px;
+  --w-panel: 248px;
+}

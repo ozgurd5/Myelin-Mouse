@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- The program's icon: a white sign on a green plate. The corners stay transparent. -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#228614"/>
+  <g transform="translate(32 28) scale(8)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">
+    <path d="M4 18a8 8 0 0 1 16 0"/>
+    <path d="M8 18a4 4 0 0 1 8 0"/>
+    <circle cx="12" cy="18" r="1.4" fill="#fff" stroke="none"/>
+  </g>
+</svg>

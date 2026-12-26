@@ -1,0 +1,36 @@
+[package]
+name = "myelin-host"
+description = "Everything between the core and a window, with no window in it: the mouse worker, settings, what is remembered, Windows itself."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# The development-only fault switch of the core (ARCHITECTURE.md, section 7). Never enabled in a release build.
+dev-faults = ["myelin-core/dev-faults"]
+# A mouse played back from recorded answers, below the core's transport, for tests without a mouse. Never enabled in a
+# release build.
+recorded = []
+
+[dependencies]
+myelin-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+# Notifications of Windows.
+windows = { workspace = true, features = ["Data_Xml_Dom", "UI_Notifications"] }
+# The pipe through which a test steers the recorded mouse; only test builds use it.
+windows-sys = { workspace = true, features = [
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+[dev-dependencies]
+myelin-host = { path = ".", features = ["recorded"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,174 @@
+[package]
+name = "myelin-app"
+description = "Myelin Mouse: the window, its controls and screens, and the tray, drawn directly with Windows."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "MyelinMouse"
+path = "src/main.rs"
+
+# They steer the program from outside, which only a build with the recorded mouse allows.
+[[test]]
+name = "frame"
+required-features = ["recorded"]
+
+[[test]]
+name = "controls"
+required-features = ["recorded"]
+
+[[test]]
+name = "parts"
+required-features = ["recorded"]
+
+[[test]]
+name = "reader"
+required-features = ["recorded"]
+
+[[test]]
+name = "timing"
+required-features = ["recorded"]
+
+[[test]]
+name = "apart"
+required-features = ["recorded"]
+
+[[test]]
+name = "copying"
+required-features = ["recorded"]
+
+[[test]]
+name = "standard"
+required-features = ["recorded"]
+
+[[test]]
+name = "care"
+required-features = ["recorded"]
+
+[[test]]
+name = "taskbar"
+required-features = ["recorded"]
+
+[[test]]
+name = "overview"
+required-features = ["recorded"]
+
+[[test]]
+name = "performance"
+required-features = ["recorded"]
+
+[[test]]
+name = "device"
+required-features = ["recorded"]
+
+[[test]]
+name = "buttons"
+required-features = ["recorded"]
+
+[[test]]
+name = "lighting"
+required-features = ["recorded"]
+
+[[test]]
+name = "power"
+required-features = ["recorded"]
+
+[[test]]
+name = "looks"
+required-features = ["recorded"]
+
+[[test]]
+name = "wording"
+required-features = ["recorded"]
+
+[[test]]
+name = "tray"
+required-features = ["recorded"]
+
+# Opens windows on the visible screen and moves the pointer; only `tools/check.ps1 -Screen` starts it.
+[[test]]
+name = "seen"
+required-features = ["recorded"]
+harness = false
+test = false
+
+# Changes the real mouse; only `tools/check.ps1 -Hardware` starts it.
+[[test]]
+name = "trial"
+required-features = ["dev-faults"]
+harness = false
+test = false
+
+# Compares two builds; it is started by name, with their paths, and is no test that passes or fails.
+[[test]]
+name = "compare"
+required-features = ["recorded"]
+harness = false
+test = false
+
+# Installs, updates and removes the program; installer\test.ps1 makes the setups for it and starts it.
+[[test]]
+name = "setup"
+required-features = ["recorded"]
+harness = false
+test = false
+
+# Draws the pictures of README.md; tools\pictures.ps1 starts it.
+[[test]]
+name = "pictures"
+required-features = ["recorded"]
+harness = false
+test = false
+
+[features]
+# Passed on to the host; neither is ever enabled in a release build.
+dev-faults = ["myelin-host/dev-faults", "dep:serde_json"]
+recorded = ["myelin-host/recorded", "dep:serde_json"]
+
+[build-dependencies]
+embed-resource = "3"
+
+[dependencies]
+myelin-core = { path = "../core" }
+myelin-host = { path = "../host" }
+# What the program tells a test of itself. Only the builds for tests need it here.
+serde_json = { workspace = true, optional = true }
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# Named because `#[implement]` of `windows` writes paths into it.
+windows-core = "0.62"
+
+# What the tests need to run the program on a desktop nobody sees, end it with them, and take its picture.
+[dev-dependencies]
+serde_json.workspace = true
+windows = { workspace = true, features = [
+    "Win32_Storage_Xps",
+    "Win32_System_JobObjects",
+    "Win32_System_StationsAndDesktops",
+] }
+
+[lints]
+workspace = true

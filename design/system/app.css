@@ -1,0 +1,356 @@
+/*
+ * Myelin Mouse: the parts of the native window, as components.html shows them and screens.html puts them together.
+ * Every color of the program comes from tokens.css. Everything here is an area, a line, a letter or a smooth curve, which Win32 can draw:
+ * no shadow, no motion, and one gradient, the hue slider.
+ *
+ * The states of a control are classes, so that a picture can show them: is-hot (pointed at), is-on (pressed),
+ * is-off (cannot be used now), is-key (the keyboard is on it), is-chosen.
+ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body, button, input {
+  font: 400 13px/18px var(--font); letter-spacing: .2px; /* a browser makes the letters 7.8 wide, Windows 8 */
+}
+body { background: var(--back); color: var(--text); -webkit-font-smoothing: auto; }
+button, input { color: inherit; border: 0; background: none; text-align: left; }
+i.sign { font: 400 16px/16px var(--signs); letter-spacing: 0; font-style: normal; flex: none; width: 16px; height: 16px; display: block; }
+b, strong { font-weight: 400; }
+
+.muted { color: var(--muted); }
+.heading { font: 700 15px/28px var(--font); letter-spacing: 0; color: var(--heading); height: 28px; white-space: nowrap; }
+.is-key { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---- the window: the title and the edges are Windows' own, drawn here only to show the whole ---- */
+.window { position: relative; overflow: hidden; background: var(--back); color: var(--text); display: flex; flex-direction: column; }
+.win-title { height: 31px; flex: none; display: flex; align-items: center; background: var(--win-title); color: var(--win-title-text); font: 12px/16px "Segoe UI"; letter-spacing: 0; }
+.win-title img, .win-title svg { width: 16px; height: 16px; margin: 0 6px 0 8px; }
+.win-title span { flex: 1; }
+.win-title i { font: 10px/31px var(--signs); font-style: normal; width: 46px; text-align: center; }
+
+.bar { height: 41px; flex: none; background: var(--bar); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 5px 0 12px; }
+.bar .name { white-space: nowrap; margin-right: 20px; }
+.bar .place { white-space: nowrap; color: var(--muted); margin-right: 20px; }
+.bar .state { display: flex; gap: 8px; align-items: center; white-space: nowrap; color: var(--notice); }
+.bar .grow { flex: 1; }
+.cell { width: 34px; height: 40px; display: grid; place-items: center; flex: none; }
+.icon-button { width: 32px; height: 30px; display: grid; place-items: center; background: var(--bar); color: var(--text); }
+.icon-button.is-hot { background: var(--hot); color: var(--hot-text); }
+.icon-button.is-on { background: var(--on); color: var(--on-text); }
+.icon-button.is-open { background: var(--on); color: var(--chosen-accent); }
+.icon-button.is-off { color: var(--off); }
+.icon-button.plain { background: none; }
+.icon-button.plain.is-hot { background: var(--hot); }
+.icon-button.plain.is-on { background: var(--on); }
+
+.below { flex: 1; min-height: 0; display: flex; }
+
+/* ---- the navigation: a list ---- */
+.nav { width: 140px; flex: none; border-right: 1px solid var(--line); padding-top: 6px; }
+.nav div { height: 28px; display: flex; align-items: center; gap: 10px; padding-left: 12px; position: relative; }
+.nav div.is-hot { background: var(--hot); color: var(--hot-text); }
+.nav .is-chosen, .list .is-chosen { background: var(--selection); color: var(--chosen-text); }
+.nav .is-chosen::before, .list .is-chosen::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--chosen-accent); }
+.nav .is-key, .list .is-key { outline-offset: -2px; }
+.nav .is-chosen.is-key, .list .is-chosen.is-key { outline-color: var(--chosen-accent); }
+/* In high contrast the ground of the chosen row is enough, and the keyboard's frame lies inside it. */
+[data-theme="contrast"] .is-chosen::before { display: none; }
+[data-theme="contrast"] .nav .is-chosen.is-key, [data-theme="contrast"] .list .is-chosen.is-key { outline-offset: -4px; }
+
+.right { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+
+/* ---- the strip: the sentence of the screen; failures below it push the screen down ---- */
+.strip { height: 40px; flex: none; display: flex; align-items: center; padding: 0 29px 0 20px; color: var(--muted); }
+.message { background: var(--bar); color: var(--text); position: relative; padding-right: 5px; gap: 8px; }
+.message::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+.message .says { flex: 1; }
+.told { flex: none; min-height: 45px; display: flex; align-items: flex-start; padding: 6px 5px 6px 20px; border-bottom: 1px solid var(--line); }
+.told .says { padding: 5px 0; }
+.told i.sign { margin-top: 6px; }
+.told.failed::before { background: var(--danger); }
+.told.failed > i.sign { color: var(--danger); }
+.told.notice::before { background: var(--notice); }
+.told.notice > i.sign { color: var(--notice); }
+
+/* ---- the last confirmation, over the lower right corner of the screen; its line is as long as what is left of its time ---- */
+.card { position: absolute; right: 29px; bottom: 12px; max-width: min(520px, calc(100% - 49px)); min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 4px 3px 13px; border: 1px solid var(--frame); background: var(--bar); color: var(--text); }
+.card .says { flex: 1; margin-right: 6px; }
+.card .time { position: absolute; left: 0; bottom: 0; width: 60%; height: 3px; background: var(--accent); }
+
+/* ---- the screen ---- */
+.scroll { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.screen { flex: 1; min-width: 0; padding: 0 12px 0 20px; position: relative; }
+.scrollbar { width: 17px; flex: none; position: relative; }
+.scrollbar.used { background: var(--win-scroll); }
+.scrollbar.used b { position: absolute; left: 0; width: 17px; background: var(--win-thumb); }
+.scrollbar.used i { position: absolute; left: 0; width: 17px; height: 17px; font: 8px/17px var(--signs); font-style: normal; text-align: center; color: var(--win-arrow); }
+.section { margin-bottom: 16px; }
+.section:last-child { margin-bottom: 8px; }
+.head { display: flex; align-items: center; gap: 4px; height: 28px; }
+.head .grow { flex: 1; }
+.head .writing { margin-left: 8px; }
+.line { height: 1px; background: var(--line); }
+
+/* ---- buttons ---- */
+.button { height: 28px; padding: 0 10px; border: 1px solid var(--frame); background: var(--bar); color: var(--text); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; line-height: 26px; flex: none; }
+.button.is-hot { background: var(--hot); border-color: var(--hot-edge); color: var(--hot-text); }
+.button.is-on { background: var(--on); border-color: var(--on-edge); color: var(--on-text); }
+.button.is-off { border-color: var(--off); color: var(--off); }
+.with-reason { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+
+.help { width: 24px; height: 24px; display: grid; place-items: center; flex: none; }
+.help b { width: 18px; height: 18px; border: 1px solid var(--frame); border-radius: 9px; font: 400 13px/16px var(--font); letter-spacing: 0; text-align: center; color: var(--muted); }
+.help.is-hot b { background: var(--hot); border-color: var(--hot-edge); color: var(--hot-text); }
+.help.is-key { outline: 0; }
+.help.is-key b { outline: 2px solid var(--accent); outline-offset: 1px; }
+.explains { position: absolute; z-index: 5; width: max-content; max-width: 380px; background: var(--bar); border: 1px solid var(--frame); color: var(--text); padding: 7px 10px; white-space: normal; }
+
+/* ---- check box, radio button ---- */
+.check, .radio { display: inline-flex; align-items: center; gap: 8px; height: 26px; white-space: nowrap; }
+.check u, .radio u { width: 16px; height: 16px; border: 1px solid var(--frame); background: var(--field); flex: none; display: grid; place-items: center; text-decoration: none; }
+.radio u { border-radius: 8px; }
+.check.is-ticked u { background: var(--accent); border-color: var(--accent); }
+.check.is-ticked u::before { content: "\E73E"; font: 12px/14px var(--signs); letter-spacing: 0; color: var(--back); }
+.radio.is-ticked u { border-color: var(--accent); }
+.radio.is-ticked u::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: var(--accent); }
+.is-hot > u { border-color: var(--text); }
+.is-on > u { border-color: var(--text); background: var(--on); }
+.radio.is-ticked.is-on u::before { background: var(--chosen-accent); }
+.check.is-off, .radio.is-off { color: var(--off); }
+.check.is-off u, .radio.is-off u { border-color: var(--off); background: none; }
+.check.is-off.is-ticked u::before { color: var(--off); }
+.radio.is-off.is-ticked u::before { background: var(--off); }
+.check.is-key, .radio.is-key { outline: 0; }
+.check.is-key u, .radio.is-key u { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---- a list whose chosen row shows more, such as the kinds of action ---- */
+.list > div { height: 26px; line-height: 26px; padding-left: 12px; position: relative; white-space: nowrap; }
+.list > .is-hot { background: var(--hot); color: var(--hot-text); }
+.list > .is-off { color: var(--off); }
+
+/* ---- a row of choices ---- */
+.choices { display: flex; }
+.choice { height: 44px; width: 104px; border: 1px solid var(--frame); margin-left: -1px; background: var(--bar); color: var(--text); text-align: center; padding: 3px 0; position: relative; }
+.choice:first-child { margin-left: 0; }
+.choice small { display: block; font-size: 13px; color: var(--muted); }
+.choice.is-hot { background: var(--hot); }
+.choice.is-hot, .choice.is-hot small { color: var(--hot-text); }
+.choice.is-on { background: var(--on); }
+.choice.is-on, .choice.is-on small { color: var(--on-text); }
+.choice.is-chosen { background: var(--selection); }
+.choice.is-chosen, .choice.is-chosen small { color: var(--chosen-text); }
+.choice.is-chosen::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--chosen-accent); }
+.choice.is-key { z-index: 1; }
+.choice.is-chosen.is-key { outline-color: var(--accent); }
+.choices.is-off .choice, .choices.is-off small { color: var(--off); border-color: var(--off); }
+.choices.is-off .choice.is-chosen { background: var(--bar); }
+.choices.is-off .choice.is-chosen::after { background: var(--off); }
+
+/* ---- slider ---- */
+.slider { height: 28px; position: relative; }
+.slider::before { content: ""; position: absolute; left: 0; right: 0; top: 12px; height: 4px; background: var(--frame); }
+.slider s { position: absolute; left: 0; top: 12px; height: 4px; background: var(--accent); }
+.slider b { position: absolute; top: 4px; width: 10px; height: 20px; margin-left: -5px; background: var(--accent); }
+.slider.is-hot b { background: var(--heading); }
+.slider.is-on b { background: var(--text); }
+.slider.is-off::before, .slider.is-off s, .slider.is-off b { background: var(--off); }
+.slider.is-key { outline: 0; }
+.slider.is-key b { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- fields ---- */
+.field { height: 28px; border: 1px solid var(--frame); background: var(--field); color: var(--text); padding: 0 7px; line-height: 26px; white-space: nowrap; display: block; }
+.field.number { text-align: right; }
+.field.is-hot { border-color: var(--hot-edge); }
+.field.is-typing { border: 2px solid var(--accent); padding: 0 6px; line-height: 24px; }
+.field.is-typing em { background: var(--selection); color: var(--chosen-text); font-style: normal; }
+.field.is-off { border-color: var(--off); color: var(--off); background: none; }
+.drop { height: 28px; border: 1px solid var(--frame); background: var(--bar); padding: 0 7px 0 9px; display: flex; align-items: center; justify-content: space-between; white-space: nowrap; }
+.drop i { font: 10px/10px var(--signs); font-style: normal; letter-spacing: 0; }
+.drop.is-hot { background: var(--hot); border-color: var(--hot-edge); color: var(--hot-text); }
+.drop.is-on { background: var(--on); border-color: var(--on-edge); color: var(--on-text); }
+.drop.is-off { color: var(--off); border-color: var(--off); }
+
+/* ---- Performance ---- */
+.ticks { height: 16px; line-height: 16px; position: relative; color: var(--muted); }
+.ticks span { position: absolute; transform: translateX(-50%); }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+.stage { height: 36px; position: relative; }
+.stage.two { height: 64px; }
+.stage > * { position: absolute; }
+.stage .pick { left: 3px; top: 4px; width: 90px; height: 28px; padding-left: 7px; }
+.stage.two .pick { top: 18px; }
+.stage .word { left: 98px; top: 9px; color: var(--muted); }
+.stage.two .word { top: 23px; }
+.stage .slider { left: 192px; right: 156px; top: 4px; }
+.stage .axis { left: 177px; top: 9px; width: 8px; color: var(--muted); }
+.stage .field { right: 68px; width: 72px; top: 4px; }
+.stage .unit { right: 36px; top: 9px; color: var(--muted); }
+.stage .icon-button { right: 0; top: 3px; }
+.stage.two .icon-button { top: 17px; }
+.stage .low.slider, .stage .low.field { top: 32px; }
+.stage .low.axis, .stage .low.unit { top: 37px; }
+.stage.is-chosen { background: var(--selection); }
+.stage.is-chosen, .stage.is-chosen .word, .stage.is-chosen .unit, .stage.is-chosen .axis { color: var(--chosen-text); }
+.stage.is-chosen::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--chosen-accent); }
+.stage.is-chosen .field { border-color: var(--chosen-text); color: var(--text); }
+.stage.is-chosen .field.is-typing { border-color: var(--chosen-accent); }
+.stage.is-chosen .radio u { border-color: var(--chosen-text); }
+.stage.is-chosen .slider::before { background: var(--chosen-muted); }
+.stage.is-chosen .slider s, .stage.is-chosen .slider b { background: var(--chosen-accent); }
+.stage.is-chosen .icon-button { color: var(--chosen-text); }
+.stage.is-chosen .icon-button.is-off { color: var(--off); }
+
+/* ---- Buttons ---- */
+.two-parts { display: flex; }
+.mouse { flex: 1; position: relative; min-width: 0; }
+.mouse svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.mouse .body { fill: var(--bar); stroke: var(--frame); stroke-width: 1.5; }
+.mouse .part { fill: var(--bar); stroke: var(--frame); stroke-width: 1.5; }
+.mouse .part.locked { stroke: var(--off); }
+.mouse .part.changed { stroke: var(--text); stroke-dasharray: 3 2.5; }
+.mouse .part.is-hot { fill: var(--hot); stroke: var(--hot-edge); }
+.mouse .part.is-chosen { fill: var(--selection); stroke: var(--accent); stroke-width: 2; }
+.mouse .leader { fill: none; stroke: var(--muted); stroke-width: 1; }
+.mouse .end { fill: var(--muted); }
+.mouse .end.is-chosen { fill: var(--accent); }
+.mouse .leader.is-chosen { stroke: var(--accent); }
+.callout { position: absolute; width: 160px; padding: 3px 4px; }
+.callout.left { text-align: right; }
+.callout small { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.callout span { display: block; }
+.callout.other span { color: var(--notice); }
+.callout.is-hot { background: var(--hot); }
+.callout.is-hot, .callout.is-hot small, .callout.is-hot span { color: var(--hot-text); }
+.callout.is-chosen { background: var(--selection); }
+.callout.is-chosen, .callout.is-chosen small, .callout.is-chosen span { color: var(--chosen-text); }
+.callout.is-chosen::before { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; background: var(--chosen-accent); }
+.callout.left::before { left: -3px; }
+.callout.right::before { right: -3px; }
+.callout i.sign { display: inline-block; font-size: 12px; line-height: 12px; width: 12px; height: 12px; vertical-align: -1px; margin-right: 6px; }
+.panel { width: 248px; flex: none; margin-left: 16px; position: relative; }
+.panel::before { content: ""; position: absolute; left: -9px; top: 0; height: var(--panel-line); width: 1px; background: var(--line); }
+.panel.under { width: auto; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); display: flex; gap: 16px; }
+.panel.under::before { display: none; }
+.panel.under .first { width: 248px; }
+.panel.under .then { flex: 1; max-width: 340px; }
+.panel.under .radios { columns: 2; }
+.panel.under.whole { display: block; }
+.panel.under.whole .first { width: auto; }
+.panel.under.whole .then { max-width: none; padding-top: 8px; }
+.panel p { margin: 0; }
+.panel .gap { height: 8px; }
+.radios .radio { display: flex; padding-left: 4px; break-inside: avoid; }
+.recorder { height: 48px; border: 1px solid var(--frame); background: var(--field); padding: 5px 7px; }
+.recorder.one { padding-top: 14px; }
+.recorder.is-typing { border: 2px solid var(--accent); padding: 4px 6px; }
+.recorder.is-typing.one { padding-top: 13px; }
+.caution { display: flex; gap: 8px; align-items: flex-start; }
+.caution i.sign { margin-top: 1px; color: var(--notice); }
+
+/* ---- Overview, Lighting, Power, Device ---- */
+.columns { display: flex; gap: 28px; }
+.stacked { display: flex; flex-direction: column; }
+.stacked > div { display: contents; }
+.stacked .last { order: 1; }
+.radios.three { flex: 1; columns: 3; column-gap: 0; }
+.notices { margin-bottom: 12px; }
+.told .button { margin-top: 2px; }
+.link { color: var(--accent); display: flex; align-items: center; gap: 6px; height: 24px; }
+.link i { font: 10px/10px var(--signs); letter-spacing: 0; font-style: normal; }
+.fact { display: flex; min-height: 22px; padding: 2px 0; }
+.fact > .muted { flex: none; }
+.fact .value { flex: 1; }
+.with-picture { display: flex; gap: 14px; }
+.small-mouse { flex: none; }
+.small-mouse * { fill: var(--bar); stroke: var(--frame); stroke-width: 3; }
+.battery { display: inline-block; width: 64px; height: 12px; border: 1px solid var(--frame); padding: 2px; margin-right: 10px; vertical-align: -1px; }
+.battery b { display: block; height: 6px; background: var(--muted); }
+.battery.large { width: 180px; height: 16px; margin: 0; }
+.battery.large b { height: 10px; }
+.big { font: 700 15px/20px var(--font); letter-spacing: 0; }
+.wheel { width: 26px; height: 44px; border: 1px solid var(--frame); border-radius: 13px; background: #000000; display: grid; place-items: center; flex: none; }
+.wheel i { width: 10px; height: 26px; border-radius: 5px; border: 1px solid #757C86; display: block; }
+.choice.low-one { height: 32px; line-height: 24px; }
+.range { height: 48px; position: relative; }
+.range > * { position: absolute; }
+.range .name { left: 0; top: 0; height: 24px; display: flex; align-items: center; gap: 4px; }
+.range .limits { left: 0; top: 24px; color: var(--muted); }
+.range .slider { left: 204px; right: 124px; top: 4px; }
+.range .field { right: 36px; width: 72px; top: 4px; }
+.range .unit { right: 0; width: 28px; top: 9px; color: var(--muted); }
+.plain-row { min-height: 32px; display: flex; align-items: center; gap: 8px; }
+.plain-row .grow { flex: 1; }
+.off { color: var(--off); }
+.swatches { display: flex; gap: 8px; align-items: center; height: 36px; }
+.swatch { width: 28px; height: 28px; border: 1px solid var(--frame); display: grid; place-items: center; }
+.swatch.is-chosen { outline: 2px solid var(--text); outline-offset: 1px; }
+.swatch.is-hot { border-color: var(--text); }
+.swatch.is-key { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hue-row { display: flex; gap: 16px; padding-top: 6px; }
+.hue-row .field { width: 88px; }
+.hue-row .slider { flex: 1; margin-right: 5px; }
+.slider.hue::before { top: 8px; height: 12px; background: linear-gradient(90deg, #F00, #FF0, #0F0, #0FF, #00F, #F0F, #F00); }
+.slider.hue b { background: var(--text); border: 1px solid var(--back); }
+.log { border: 1px solid var(--line); padding-right: 17px; }
+.log > div { display: flex; height: 22px; line-height: 22px; position: relative; padding-left: 8px; white-space: nowrap; }
+.log span { overflow: hidden; }
+.log span:nth-child(1) { width: 80px; } .log span:nth-child(2) { width: 200px; } .log span:nth-child(3) { width: 120px; } .log span:nth-child(4) { flex: 1; }
+.log .log-head { color: var(--muted); border-bottom: 1px solid var(--line); height: 23px; }
+.log .bad { color: var(--notice); }
+.log .is-chosen { background: var(--selection); color: var(--chosen-text); }
+.log .is-chosen::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--chosen-accent); }
+
+/* ---- the states of the connection ---- */
+.state-screen { width: 560px; max-width: 100%; margin: 56px auto 0; display: flex; flex-direction: column; gap: 10px; }
+.state-screen h1 { font: 700 15px/20px var(--font); letter-spacing: 0; margin-top: 6px; }
+.blank { background: var(--bar); padding: 18px; margin-bottom: 16px; }
+.blank b { display: block; height: 14px; background: var(--hot); margin-bottom: 14px; }
+.lost { --text: var(--muted); --heading: var(--muted); --notice: var(--muted); --chosen-text: var(--muted); --accent: var(--off); --chosen-accent: var(--off); --chosen-muted: var(--off);
+  --selection: var(--bar); --frame: var(--off); color: var(--muted); }
+
+/* ---- Features: a window of its own ---- */
+.features { position: absolute; width: 720px; border: 1px solid var(--frame); background: var(--back); z-index: 9; }
+.features .list-room { overflow: hidden; position: relative; }
+.features .scrollbar { position: absolute; right: 0; top: 0; bottom: 0; }
+.feature { display: flex; gap: 20px; padding-bottom: 7px; }
+.feature span:first-child { flex: none; }
+
+/* ---- menus and the tooltip are Windows' own ---- */
+.menu { position: absolute; z-index: 8; background: var(--win-menu); color: var(--win-menu-text); border: 1px solid var(--win-menu-edge); padding: 2px; font: 12px/22px "Segoe UI"; letter-spacing: 0; }
+.menu div { display: flex; height: 22px; }
+.menu .hot { background: var(--win-menu-hot); }
+.menu .off { color: var(--win-menu-off); }
+.menu i { width: 28px; font: 11px/22px var(--signs); font-style: normal; text-align: center; }
+.menu span { flex: 1; }
+.menu u { text-decoration: none; }
+.menu hr { border: 0; height: 1px; background: var(--win-menu-edge); margin: 3px 4px 3px 28px; }
+.tip { position: absolute; z-index: 8; background: var(--win-menu); color: var(--win-menu-text); border: 1px solid var(--win-menu-edge); padding: 2px 6px; white-space: nowrap; }
+
+/* ---- a question is Windows' own dialog: its colors, its letters, light in the dark theme too ---- */
+.veil { position: absolute; inset: 0; }
+.task { position: absolute; background: #FFFFFF; color: #000000; font: 12px/15px "Segoe UI"; letter-spacing: 0; border: 1px solid #6D6D6D; }
+.task .caption { height: 30px; display: flex; align-items: center; padding-left: 8px; }
+.task .caption span { flex: 1; }
+.task .caption i { width: 46px; font: 10px/30px var(--signs); font-style: normal; text-align: center; }
+.task h1 { font: 400 16px/21px "Segoe UI"; color: #003399; padding: 10px 12px 8px; }
+.task p { padding: 0 12px 16px; white-space: pre-line; }
+.task footer { background: #F0F0F0; border-top: 1px solid #DFDFDF; padding: 11px 12px; display: flex; justify-content: flex-end; gap: 8px; }
+.task footer button { font: 12px/15px "Segoe UI"; letter-spacing: 0; height: 23px; min-width: 75px; padding: 0 12px; background: #E1E1E1; border: 1px solid #ADADAD; text-align: center; color: #000000; }
+.task footer button.default { border: 2px solid #0078D7; padding: 0 11px; }
+
+/* What Windows draws by itself, near enough for a picture. The program names none of these colors. */
+:root, [data-theme="dark"] { --win-title: #000000; --win-title-text: #FFFFFF; --win-scroll: #171717; --win-thumb: #4D4D4D; --win-arrow: #A0A0A0;
+  --win-menu: #2B2B2B; --win-menu-text: #FFFFFF; --win-menu-hot: #414141; --win-menu-off: #6D6D6D; --win-menu-edge: #4A4A4A; }
+[data-theme="light"] { --win-title: #FFFFFF; --win-title-text: #000000; --win-scroll: #F0F0F0; --win-thumb: #CDCDCD; --win-arrow: #606060;
+  --win-menu: #F2F2F2; --win-menu-text: #000000; --win-menu-hot: #D8D8D8; --win-menu-off: #6D6D6D; --win-menu-edge: #CCCCCC; }
+[data-theme="contrast"] { --win-title: #37006E; --win-title-text: #FFFFFF; --win-scroll: #000000; --win-thumb: #FFFFFF; --win-arrow: #FFFFFF;
+  --win-menu: #000000; --win-menu-text: #FFFFFF; --win-menu-hot: #37006E; --win-menu-off: #3FF23F; --win-menu-edge: #FFFFFF; }
+
+/* ---- the page around the window, no part of the program ---- */
+.page-bar { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px; align-items: center; }
+.page-bar select { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--frame); height: 26px; }
+.page-window { display: inline-block; margin: 0 10px 10px; border: 1px solid var(--line); }
+.bare .page-window { margin: 0; border: 0; }
+.gray { filter: grayscale(1); }
+table.sizes { border-collapse: collapse; margin: 10px; }
+table.sizes td, table.sizes th { font-weight: 400; text-align: left; padding: 2px 14px 2px 0; border-bottom: 1px solid var(--line); }

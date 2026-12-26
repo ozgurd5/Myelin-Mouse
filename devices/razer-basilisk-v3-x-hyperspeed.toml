@@ -1,0 +1,121 @@
+# Razer Basilisk V3 X HyperSpeed. Every command behind these tables is verified on this mouse (docs/PROTOCOL.md).
+
+[mouse]
+name = "Razer Basilisk V3 X HyperSpeed"
+vendor_id = 0x1532
+product_id = 0x00B9
+control_interface = 0          # the HID interface that carries feature reports
+transaction_id = 0x1F
+protocol = "razer-90"          # the 90-byte report with an XOR checksum
+connections = ["receiver", "bluetooth"]
+drawing = "razer-basilisk-v3-x-hyperspeed.svg"
+
+# Over Bluetooth: Razer's own Bluetooth LE service (PROTOCOL.md, the Bluetooth channel). It reaches these settings;
+# the report rate is the receiver's alone (over Bluetooth the link sets it).
+[mouse.bluetooth]
+vendor_id = 0x068E
+product_id = 0x00BA
+protocol = "razer-ble"
+settings = [
+  "identity", "battery", "power.sleep", "power.low_power",
+  "sensitivity.stages", "sensitivity.current",
+  "buttons.left", "buttons.right", "buttons.wheel_click", "buttons.thumb_back", "buttons.thumb_front",
+  "buttons.wheel_up", "buttons.wheel_down", "buttons.hypershift", "buttons.top",
+  "lighting.wheel.effect", "lighting.wheel.brightness",
+]
+
+[sensitivity]
+min = 100
+max = 18000
+step = 50
+stages = 5
+separate_axes = true
+
+[report_rate]
+values = [125, 500, 1000]
+
+[buttons]
+profile = 1
+actions = ["mouse", "key", "media", "nothing", "hypershift"]
+
+# One for each control: `id` as in the drawing, `code` as the mouse counts them (sparse, and two are the directions of
+# the wheel, PROTOCOL.md), its `name`, the same `inside` a sentence, and its `place` when the name does not say it.
+[[buttons.controls]]
+id = "left"
+code = 0x01
+name = "Left button"
+inside = "the left button"
+locked = true                  # so that there is always a way to click
+
+[[buttons.controls]]
+id = "right"
+code = 0x02
+name = "Right button"
+inside = "the right button"
+
+[[buttons.controls]]
+id = "wheel_click"
+code = 0x03
+name = "Wheel click"
+inside = "the wheel click"
+place = "Press the wheel down."
+
+[[buttons.controls]]
+id = "thumb_back"
+code = 0x04
+name = "Thumb button, back"
+inside = "the back thumb button"
+place = "Under your thumb, at the back."
+
+[[buttons.controls]]
+id = "thumb_front"
+code = 0x05
+name = "Thumb button, front"
+inside = "the front thumb button"
+place = "Under your thumb, at the front."
+
+[[buttons.controls]]
+id = "wheel_up"
+code = 0x09
+name = "Wheel up"
+inside = "wheel up"
+place = "Rolling the wheel away from you."
+wheel = "up"
+
+[[buttons.controls]]
+id = "wheel_down"
+code = 0x0A
+name = "Wheel down"
+inside = "wheel down"
+place = "Rolling the wheel towards you."
+wheel = "down"
+
+[[buttons.controls]]
+id = "hypershift"
+code = 0x39
+name = "HyperShift button"
+inside = "the HyperShift button"
+place = "On the left side, in front of the thumb buttons."
+hypershift = true
+
+[[buttons.controls]]
+id = "top"
+code = 0x60
+name = "Top button"
+inside = "the top button"
+place = "Behind the wheel."
+
+[lighting]
+zones = [{ id = "wheel", led = 0x01, name = "Wheel light", inside = "the wheel light" }]
+effects = ["off", "static", "breathing", "spectrum", "wave", "reactive"]
+brightness = true
+
+[battery]
+
+[sleep]
+min = 60
+max = 900
+step = 30
+
+[low_power]
+min_level = 1                  # the mouse accepts 0, which would never trigger

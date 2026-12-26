@@ -1,0 +1,31 @@
+[package]
+name = "myelin-core"
+description = "Knows mice and bytes: mouse descriptions, feature modules, the write guard, backups. No interface."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# Test tools (a scripted transport) for this crate's own tests and for tests that add a mouse from outside.
+testing = []
+# The development-only fault switch: "make the next write fail". Never enabled in a release build.
+dev-faults = []
+
+[dependencies]
+hidapi.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+myelin-core = { path = ".", features = ["testing"] }
+toml.workspace = true
+
+[lints]
+workspace = true

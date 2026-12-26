@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 484 400" width="484" height="400">
+  <!-- The imaginary mouse of the modularity proof. It has no remappable controls, so only its body is drawn. -->
+  <path id="body" fill="#17191d" stroke="#4a505b" stroke-width="1.5"
+        d="M242 50 C292 50 318 100 320 170 C322 250 300 330 242 350 C184 330 162 250 164 170 C166 100 192 50 242 50 Z"/>
+</svg>
